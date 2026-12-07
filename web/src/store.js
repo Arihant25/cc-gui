@@ -36,7 +36,7 @@ export let state = {
   limits: null,
   system: null,
   adb: null,
-  phone: { open: false, full: false, url: '', fps: 0, slow: 0, lastFrameAt: 0 },
+  phone: { open: sessionStorage.getItem('cc-gui-screen') === '1', full: false, url: '', fps: 0, slow: 0, lastFrameAt: 0 },
   screenActions: [], // newest first, at most 10
   snippets: [],
   share: null // text shared from another app, waiting for a project
@@ -500,6 +500,7 @@ export function setScreen (patch) {
     send({ type: 'screen', on: patch.open })
     if (!patch.open) next.full = false
   }
+  sessionStorage.setItem('cc-gui-screen', next.open ? '1' : '0')
   set({ phone: next })
 }
 
