@@ -6,7 +6,7 @@ The whole project was built from start to finish on a Pixel 6a, with Claude Code
 
 Website: https://arihant25.github.io/cc-gui/
 
-Demo video: [cc-gui upgrades itself](https://arihant25.github.io/cc-gui/demo.mp4) (1:47). From the phone, Claude adds a feature to the app it is running in, reloads it, tests it and pushes the commit.
+Demo video: [cc-gui adds its own icons](https://arihant25.github.io/cc-gui/demo.mp4) (1:14). From the phone, Claude gives every button in the app it is running in an icon, rebuilds the app and reloads it.
 
 cc-gui is an independent project. It is not made or endorsed by Anthropic.
 
