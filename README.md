@@ -2,6 +2,8 @@
 
 A phone app for [Claude Code](https://code.claude.com) on Android. It is a web app that you install from Chrome. It talks to a small Node server that runs in Termux on the same phone and drives Claude Code through the Claude Agent SDK.
 
+The whole project was built from start to finish on a Pixel 6a, with Claude Code running in Termux on the phone. No computer was used.
+
 Website: https://arihant25.github.io/cc-gui/
 
 cc-gui is an independent project. It is not made or endorsed by Anthropic.

@@ -121,6 +121,7 @@ section, .top, .foot { padding-inline: var(--s6); }
 h1 { font-size: var(--fs-display); line-height: 1.08; font-weight: 700; letter-spacing: -0.02em; }
 .lead { font-size: var(--fs-lead); color: var(--text-2); max-width: var(--measure); }
 .fine { font-size: var(--fs-small); color: var(--text-2); }
+.built { font-weight: 600; color: var(--text); }
 .hero-shot { margin: 0; display: flex; flex-direction: column; align-items: center; gap: var(--s3); }
 figcaption { font-size: var(--fs-small); color: var(--text-2); text-align: center; max-width: 30ch; }
 
