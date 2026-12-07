@@ -9,7 +9,7 @@ import { WebSocketServer } from 'ws'
 import { loadConfig, saveConfig, expandHome, loadCosts, addCost } from './config.js'
 import { loadOrCreateToken, checkUpgrade, allowedOrigin } from './auth.js'
 import { listSessions, sessionHistory } from './sessions.js'
-import { loadSdk, startTurn, editPatch, safeMode, usingFallback } from './runner.js'
+import { loadSdk, startTurn, editPatch, safeMode, usingFallback, attachmentNote } from './runner.js'
 import { listDir, readFile, saveUpload, readImage } from './files.js'
 import { createAdb, screenActions } from './adb.js'
 import { createLimits } from './limits.js'
@@ -250,6 +250,7 @@ function startRun (msg) {
   runs.set(run.id, run)
   record({ type: 'turn_start', runId: run.id, chatId: run.chatId, cwd, mode: run.mode, text: shown, attachments: Array.isArray(msg.attachments) ? msg.attachments.map(String).slice(0, 20) : [] })
   const emit = runEmitter(run)
+  run.emit = emit
   run.handle = startTurn({
     text,
     cwd,
@@ -267,6 +268,23 @@ function startRun (msg) {
     if (restartPending && runs.size === 0) restartNow()
   })
   return { runId: run.id }
+}
+
+// Adds a prompt sent while a turn runs to that turn, so Claude reads it after its current tool
+// call instead of after the whole turn.
+function injectPrompt (msg) {
+  const run = runs.get(msg.runId)
+  if (!run || run.step === 'Stopping') return { error: 'The turn has ended.' }
+  const hasImages = Array.isArray(msg.attachments) && msg.attachments.length > 0
+  const shown = String(msg.text || '').trim()
+  const text = shown || (hasImages ? 'Look at the attached image.' : '')
+  if (!text) return { error: 'The prompt is empty.' }
+  const attachments = hasImages ? msg.attachments.map(String).slice(0, 20) : []
+  if (!run.handle.inject(text + attachmentNote(attachments))) return { error: 'This turn cannot take more prompts.' }
+  run.emit.flush()
+  run.lastText = ''
+  record({ type: 'user_inject', runId: run.id, chatId: run.chatId, clientId: String(msg.clientId || ''), text: shown, attachments })
+  return { ok: true }
 }
 
 function isDir (p) {
@@ -491,6 +509,9 @@ function onMessage (ws, raw, isBinary) {
     }
     case 'prompt':
       reply({ type: 'prompt_ack', clientId: msg.clientId, ...startRun(msg) })
+      break
+    case 'inject':
+      reply({ type: 'inject_ack', clientId: msg.clientId, ...injectPrompt(msg) })
       break
     case 'interrupt': {
       const run = runs.get(msg.runId)

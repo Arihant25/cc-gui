@@ -1,6 +1,7 @@
 // Runs one turn of Claude Code and turns its messages into the app's events.
 // The Agent SDK is the normal path. If it cannot load, turns go through `claude -p` instead.
 import { spawn } from 'node:child_process'
+import crypto from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -79,7 +80,7 @@ export function editPatch (tool, input, cwd) {
   }
 }
 
-function attachmentNote (attachments) {
+export function attachmentNote (attachments) {
   if (!Array.isArray(attachments) || attachments.length === 0) return ''
   return '\n\nAttached files:\n' + attachments.map(p => '- ' + p).join('\n')
 }
@@ -148,7 +149,8 @@ function makeNormaliser (emit, cwd) {
 }
 
 // Starts a turn. `ask` is called for each tool that needs approval and resolves to a PermissionResult.
-// Returns { interrupt, setMode, done } where done resolves when the turn ends.
+// Returns { interrupt, setMode, inject, done } where done resolves when the turn ends. inject adds a
+// prompt to the running turn and returns false when the turn can no longer take one.
 export function startTurn ({ text, cwd, sessionId, attachments, mode, model }, emit, ask) {
   const prompt = text + attachmentNote(attachments)
   const handle = makeNormaliser(emit, cwd)
@@ -157,8 +159,38 @@ export function startTurn ({ text, cwd, sessionId, attachments, mode, model }, e
   return startCliTurn({ prompt, cwd, sessionId, mode, model }, handle, emit)
 }
 
+// The prompts of an SDK turn. The first one starts the turn. Ones added while it runs are folded in
+// by Claude Code between tool calls, or run right after the reply when no tool call is left.
+function promptStream () {
+  const queue = []
+  let wake = null
+  let closed = false
+  const poke = () => { if (wake) { wake(); wake = null } }
+  return {
+    push (text) {
+      if (closed) return null
+      const uuid = crypto.randomUUID()
+      queue.push({ type: 'user', message: { role: 'user', content: text }, parent_tool_use_id: null, priority: 'next', uuid })
+      poke()
+      return uuid
+    },
+    close () { closed = true; poke() },
+    async * [Symbol.asyncIterator] () {
+      for (;;) {
+        if (queue.length) yield queue.shift()
+        else if (closed) return
+        else await new Promise(resolve => { wake = resolve })
+      }
+    }
+  }
+}
+
 function startSdkTurn ({ prompt, cwd, sessionId, mode, model }, handle, emit, ask) {
   const abort = new AbortController()
+  const input = promptStream()
+  // Prompts sent to Claude Code that no result has answered yet. The input stays open until
+  // every one is answered, so the turn ends after its last reply.
+  const waiting = new Set([input.push(prompt)])
   const options = {
     cwd,
     permissionMode: mode,
@@ -193,24 +225,48 @@ function startSdkTurn ({ prompt, cwd, sessionId, mode, model }, handle, emit, as
   }
   if (sessionId) options.resume = sessionId
   if (model) options.model = model
-  const q = sdk.query({ prompt, options })
+  const q = sdk.query({ prompt: input, options })
   let gotResult = false
   let stopped = false
   const done = (async () => {
     try {
       for await (const m of q) {
-        if (m.type === 'result') gotResult = true
+        if (m.type === 'result') {
+          gotResult = true
+          const answered = Array.isArray(m.user_message_uuids) ? m.user_message_uuids : [m.user_message_uuid]
+          for (const id of answered) waiting.delete(id)
+          // Older Claude Code versions do not list the prompts a result answered. Then the count of
+          // prompts still queued says whether more replies follow.
+          if (!Array.isArray(m.user_message_uuids) && !(m.queued_turn_count > 0)) waiting.clear()
+          if (stopped || waiting.size === 0) input.close()
+          handle(m)
+          // After Stop, prompts added to the turn must not start another reply.
+          if (stopped) {
+            abort.abort()
+            break
+          }
+          continue
+        }
         handle(m)
       }
     } catch (err) {
       // After a failed result, such as a usage limit, the SDK also throws the same message. The
       // chat already shows it, so only report errors that end a turn before its result.
       if (!abort.signal.aborted && !gotResult && !stopped) emit({ type: 'error', message: 'Claude Code stopped with an error: ' + err.message })
+    } finally {
+      input.close()
     }
   })()
   return {
+    inject: text => {
+      if (stopped) return false
+      const id = input.push(text)
+      if (id) waiting.add(id)
+      return !!id
+    },
     interrupt: async () => {
       stopped = true
+      input.close()
       // If the turn has not ended shortly after the interrupt, for example because a tool hangs,
       // abort it so the chat does not stay on Stopping forever.
       const hard = setTimeout(() => abort.abort(), HARD_STOP_MS)
@@ -268,6 +324,7 @@ function startCliTurn ({ prompt, cwd, sessionId, mode, model }, handle, emit) {
       done.finally(() => clearTimeout(hard))
     },
     setMode: () => {},
+    inject: () => false,
     done
   }
 }

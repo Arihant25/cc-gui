@@ -238,6 +238,10 @@ function onMessage (msg) {
     return
   }
   if (msg.type === 'frame_meta') return
+  if (msg.type === 'inject_ack') {
+    if (msg.error) setChat(c => ({ queue: (c.queue || []).map(q => (q.id === msg.clientId ? { ...q, injectFailed: true } : q)) }))
+    return
+  }
   if (msg.type === 'prompt_ack') {
     if (msg.error) {
       setChat(c => ({ items: [...c.items, { kind: 'error', text: msg.error }], running: false }))
@@ -367,6 +371,12 @@ function applyEvent (ev) {
       setChat({ items, runId: ev.runId, running: true, startedAt: ev.ts, step: 'Starting Claude Code' })
       return
     }
+    case 'user_inject':
+      // A prompt sent while the turn ran. It shows where Claude got it.
+      closeOpenText(items)
+      items.push({ kind: 'user', text: ev.text, images: ev.attachments || [] })
+      setChat({ items, queue: (chat.queue || []).filter(q => q.id !== ev.clientId) })
+      return
     case 'step':
       setChat({ step: ev.label })
       return
@@ -499,9 +509,15 @@ export function sendPrompt (text) {
   if (!text && !attachments.length) return false
   const c = state.chat
   if (c.running || (c.queue || []).length) {
-    setChat({ queue: [...(c.queue || []), { id: uid(), text, attachments }] })
+    const id = uid()
+    setChat({ queue: [...(c.queue || []), { id, text, attachments }] })
     set({ attachments: [] })
-    if (!c.running && c.queuePaused) return true
+    // While a turn runs, the prompt goes into it. Claude reads it after its current tool call.
+    if (c.running) {
+      injectQueued(id)
+      return true
+    }
+    if (c.queuePaused) return true
     if (!c.running) sendNextQueued()
     return true
   }
@@ -545,13 +561,23 @@ export function sendNextQueued () {
   if (!startPrompt(next.text, next.attachments)) setChat({ queue: [next, ...state.chat.queue], queuePaused: true })
 }
 
-// Sends a queued prompt right away. If a turn is running it is stopped first, and the prompt
-// goes as soon as that turn ends.
+// Adds a queued prompt to the running turn. It leaves the queue when the server says it is in.
+// If the turn cannot take it, for example with claude -p, it stays queued for after the turn.
+function injectQueued (id) {
+  const c = state.chat
+  const q = (c.queue || []).find(x => x.id === id)
+  if (!q || !c.running || c.stopping || !c.runId) return false
+  return send({ type: 'inject', runId: c.runId, clientId: id, text: q.text, attachments: q.attachments })
+}
+
+// Sends a queued prompt right away. A running turn takes it in. If it cannot, the turn is
+// stopped first and the prompt goes as soon as that turn ends.
 export function sendQueuedNow (id) {
   const c = state.chat
   const q = (c.queue || []).find(x => x.id === id)
   if (!q) return
   setChat({ queue: [q, ...c.queue.filter(x => x.id !== id)] })
+  if (c.running && !q.injectFailed && injectQueued(id)) return
   if (c.running) {
     setChat({ sendAfterStop: true })
     if (!c.stopping) interrupt()

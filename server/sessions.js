@@ -173,6 +173,12 @@ export function sessionHistory (sessionId, maxItems = 400) {
   for (const l of lines) {
     if (l.cwd) cwd = l.cwd
     if (l.isSidechain) continue
+    // A prompt sent while a turn ran, which Claude Code folded into that turn.
+    const a = l.type === 'attachment' && l.attachment
+    if (a && a.type === 'queued_command' && a.commandMode === 'prompt' && typeof a.prompt === 'string' && a.prompt.trim()) {
+      items.push({ kind: 'user', text: a.prompt.trim() })
+      continue
+    }
     if (l.type === 'user') {
       const t = promptText(l)
       if (t) {
