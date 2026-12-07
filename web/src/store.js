@@ -39,7 +39,8 @@ export let state = {
   phone: { open: sessionStorage.getItem('cc-gui-screen') === '1', full: false, url: '', fps: 0, slow: 0, lastFrameAt: 0 },
   screenActions: [], // newest first, at most 10
   snippets: [],
-  share: null // text shared from another app, waiting for a project
+  share: null, // text shared from another app, waiting for a project
+  toast: null // { text, tone, id } shown briefly above the prompt dock
 }
 
 const listeners = new Set()

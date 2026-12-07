@@ -235,7 +235,24 @@ textarea.input { resize: none; line-height: var(--lh-body); }
 .msg-user:first-child { margin-top: 0; }
 .msg-user .who { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .msg-user .text { white-space: pre-wrap; overflow-wrap: anywhere; }
-.msg-reply { font-size: var(--fs-body); }
+.msg-reply { font-size: var(--fs-body); transition: opacity var(--t-press) ease-out; }
+.msg-reply.held { opacity: 0.6; }
+/* On touch screens a long press copies the whole reply, so it must not start a text selection. */
+@media (pointer: coarse) { .msg-reply { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }
+
+/* Toast: a quiet pill just above the prompt dock. Flat surface and hairline, no shadow. */
+.toast-slot { position: relative; height: 0; z-index: 3; display: flex; justify-content: center; pointer-events: none; }
+.toast {
+  position: absolute; bottom: var(--s2);
+  padding: var(--s2) var(--s4);
+  border: var(--line) solid var(--hairline); border-radius: var(--r-pill);
+  background: var(--surface-3); color: var(--text);
+  font-size: var(--fs-2); font-weight: 500; line-height: var(--lh-tight);
+  animation: toast-in var(--t-press) var(--ease-out);
+}
+.toast.st-failed { color: var(--err); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
 .tool-row {
   display: flex; align-items: center; gap: var(--s2);
   width: 100%; min-height: var(--tap);

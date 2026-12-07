@@ -7,7 +7,8 @@ import { Button } from '../components/Button.jsx'
 import { Sheet } from '../components/Sheet.jsx'
 import { Row } from '../components/Row.jsx'
 import { Field } from '../components/Field.jsx'
-import { CodeBlock } from '../components/CodeBlock.jsx'
+import { CodeBlock, copyText } from '../components/CodeBlock.jsx'
+import { Toast, toast } from '../components/Toast.jsx'
 import { Markdown } from '../components/Markdown.jsx'
 import { Diff } from '../components/Diff.jsx'
 import { ConnBanner } from '../components/Banner.jsx'
@@ -51,6 +52,7 @@ export function Chat () {
           {c.items.map((item, i) => <Item key={i} item={item} cwd={c.cwd} onOpen={() => setOpenTool(item)} />)}
         </div>
       </main>
+      <Toast />
       <Composer chat={c} mode={s.mode} model={s.model} onMode={() => setSheet('mode')} attachments={s.attachments} snippets={s.snippets} draftVersion={s.draftVersion} />
       {openTool && <ToolSheet item={c.items.find(x => x.kind === 'tool' && x.id === openTool.id) || openTool} cwd={c.cwd} onClose={() => setOpenTool(null)} />}
       {sheet === 'mode' && <ModeSheet mode={s.mode} model={s.model} onClose={() => setSheet(null)} />}
@@ -70,7 +72,7 @@ function Item ({ item, cwd, onOpen }) {
         </div>
       )
     case 'text':
-      return <div class="msg-reply"><Markdown text={item.text} /></div>
+      return <Reply text={item.text} />
     case 'tool': {
       const word = statusWord(item)
       return (
@@ -88,6 +90,45 @@ function Item ({ item, cwd, onOpen }) {
       return <div class="msg-error" role="alert">{item.text}</div>
   }
   return null
+}
+
+// A reply from Claude. Press and hold for 500 ms to copy the whole reply as Markdown.
+function Reply ({ text }) {
+  const timer = useRef(null)
+  const origin = useRef(null)
+  const [held, setHeld] = useState(false)
+  const cancel = () => { clearTimeout(timer.current); origin.current = null; setHeld(false) }
+  const start = e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    if (e.target.closest('a, button')) return
+    origin.current = { x: e.clientX, y: e.clientY }
+    clearTimeout(timer.current)
+    timer.current = setTimeout(async () => {
+      origin.current = null
+      setHeld(true)
+      if (navigator.vibrate) navigator.vibrate(20)
+      if (await copyText(text)) toast('Copied')
+      else toast('Copy failed', 'failed')
+      setTimeout(() => setHeld(false), 150)
+    }, 500)
+  }
+  const move = e => {
+    const o = origin.current
+    if (o && Math.hypot(e.clientX - o.x, e.clientY - o.y) > 10) cancel()
+  }
+  return (
+    <div
+      class={'msg-reply' + (held ? ' held' : '')}
+      onPointerDown={start}
+      onPointerMove={move}
+      onPointerUp={() => { clearTimeout(timer.current); origin.current = null }}
+      onPointerLeave={cancel}
+      onPointerCancel={cancel}
+      onContextMenu={e => { if (e.pointerType !== 'mouse' && !e.target.closest('a')) e.preventDefault() }}
+    >
+      <Markdown text={text} />
+    </div>
+  )
 }
 
 const Speech = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition)

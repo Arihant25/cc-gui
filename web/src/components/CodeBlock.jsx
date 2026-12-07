@@ -7,7 +7,17 @@ export async function copyText (text) {
     await navigator.clipboard.writeText(text)
     return true
   } catch {
-    return false
+    // Older WebViews, or no clipboard permission: fall back to a hidden textarea.
+    const ta = document.createElement('textarea')
+    ta.value = text
+    ta.setAttribute('readonly', '')
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0'
+    document.body.appendChild(ta)
+    ta.select()
+    let ok = false
+    try { ok = document.execCommand('copy') } catch {}
+    ta.remove()
+    return ok
   }
 }
 
