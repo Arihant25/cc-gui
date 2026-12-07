@@ -495,3 +495,18 @@ textarea.input { resize: none; line-height: var(--lh-body); }
 .copy-turn, .chip, .seg, .diff-more { display: inline-flex; align-items: center; gap: 6px; }
 .seg { justify-content: center; }
 .diff-more { display: flex; }
+.queue-item .icon-btn { width: 40px; min-width: 40px; border-radius: var(--r-control); }
+
+/* Rows with an icon, as in the menu */
+.row-icon { flex: none; display: grid; place-items: center; width: 24px; color: var(--text-2); }
+.choice .check { display: grid; place-items: center; height: 1.4em; color: var(--accent); }
+
+/* The label a long press shows on an icon-only button */
+.tip {
+  position: fixed; z-index: 90; pointer-events: none; padding: 6px 10px; max-width: 70vw;
+  border-radius: var(--r-control); background: var(--text); color: var(--bg);
+  font-size: var(--fs-2); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  opacity: 0; transform: translateY(4px); transition: opacity 120ms ease-out, transform 120ms ease-out;
+}
+.tip.on { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .tip { transition: none; } }

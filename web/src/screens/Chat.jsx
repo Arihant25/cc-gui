@@ -343,15 +343,9 @@ function Queue ({ chat }) {
           <li key={q.id} class="queue-item">
             <span class="queue-n meta" aria-hidden="true">{i + 1}</span>
             <span class="queue-text">{q.text}{q.attachments.length ? <span class="meta"> · {q.attachments.length} image{q.attachments.length > 1 ? 's' : ''}</span> : null}</span>
-            <button type="button" class="icon-btn" onClick={() => sendQueuedNow(q.id)} aria-label={`Send queued prompt ${i + 1} now`} title={chat.running ? 'Stop this turn and send now' : 'Send now'}>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12 6l6 6-6 6" /></svg>
-            </button>
-            <button type="button" class="icon-btn" onClick={() => editQueued(q.id)} aria-label={`Edit queued prompt ${i + 1}`} title="Edit">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" /></svg>
-            </button>
-            <button type="button" class="icon-btn" onClick={() => removeQueued(q.id)} aria-label={`Remove queued prompt ${i + 1}`} title="Remove">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-            </button>
+            <Button kind="quiet" icon="send" iconOnly class="icon-btn" onClick={() => sendQueuedNow(q.id)} aria-label={`Send queued prompt ${i + 1} now`} tip={chat.running ? 'Stop this turn and send now' : 'Send now'} />
+            <Button kind="quiet" icon="pencil" iconOnly class="icon-btn" onClick={() => editQueued(q.id)} aria-label={`Edit queued prompt ${i + 1}`} tip="Edit" />
+            <Button kind="quiet" icon="trash" iconOnly class="icon-btn" onClick={() => removeQueued(q.id)} aria-label={`Remove queued prompt ${i + 1}`} tip="Remove" />
           </li>
         ))}
       </ol>
@@ -440,7 +434,7 @@ function ModeSheet ({ mode, model, onClose }) {
         {MODES.map(m => (
           <li key={m.id}>
             <Row
-              title={<span class="choice"><span class="check" aria-hidden="true">{mode === m.id ? '✓' : ''}</span><span>{m.label}</span></span>}
+              title={<span class="choice"><span class="check">{mode === m.id && <Icon name="check" size={18} />}</span><span>{m.label}</span></span>}
               sub={m.help}
               label={`${m.label}${mode === m.id ? ', selected' : ''}`}
               onClick={() => setMode(m.id)}
@@ -453,7 +447,7 @@ function ModeSheet ({ mode, model, onClose }) {
         {MODELS.map(m => (
           <li key={m.id}>
             <Row
-              title={<span class="choice"><span class="check" aria-hidden="true">{model === m.id ? '✓' : ''}</span><span>{m.label}</span></span>}
+              title={<span class="choice"><span class="check">{model === m.id && <Icon name="check" size={18} />}</span><span>{m.label}</span></span>}
               label={`${m.label}${model === m.id ? ', selected' : ''}`}
               onClick={() => { setModel(m.id); setCustom('') }}
             />
@@ -473,11 +467,11 @@ function MenuSheet ({ onClose }) {
   return (
     <Sheet title="Menu" onClose={onClose}>
       <ul class="list">
-        <li><Row title="New chat in this folder" onClick={pick(newChat)} /></li>
-        <li><Row title="Files in this project" onClick={pick(() => go('files'))} /></li>
-        <li><Row title="Sessions" onClick={pick(() => go('sessions'))} /></li>
-        <li><Row title="Projects" onClick={pick(() => go('projects'))} /></li>
-        <li><Row title="Settings" onClick={pick(() => go('settings'))} /></li>
+        <li><Row icon="plus" title="New chat in this folder" onClick={pick(newChat)} /></li>
+        <li><Row icon="file" title="Files in this project" onClick={pick(() => go('files'))} /></li>
+        <li><Row icon="list" title="Sessions" onClick={pick(() => go('sessions'))} /></li>
+        <li><Row icon="folder" title="Projects" onClick={pick(() => go('projects'))} /></li>
+        <li><Row icon="gear" title="Settings" onClick={pick(() => go('settings'))} /></li>
       </ul>
     </Sheet>
   )

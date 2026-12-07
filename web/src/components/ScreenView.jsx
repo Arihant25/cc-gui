@@ -103,9 +103,7 @@ export function ScreenView () {
     <section class={'screen-pane' + (sc.full ? ' full' : '')} aria-label="Phone screen">
       <div class="screen-bar">
         <h2 class="meta">Phone screen{s.adb && s.adb.serial ? ' · ' + s.adb.serial : ''}</h2>
-        <Button kind="quiet" small icon={sc.full ? 'shrink' : 'expand'} onClick={() => setScreen({ full: !sc.full })}>{sc.full ? 'Exit full screen' : 'Full screen'}</Button>
-        <Button kind="quiet" small icon="close" onClick={() => setScreen({ open: false })}>Close screen</Button>
-      </div>
+        <Button kind="quiet" small icon={sc.full ? 'shrink' : 'expand'} onClick={() => setScreen({ full: !sc.full })}>{sc.full ? 'Exit full screen' : 'Full screen'}</Button>      </div>
       {!connected
         ? (
           <div class="screen-empty">

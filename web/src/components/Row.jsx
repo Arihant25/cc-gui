@@ -1,7 +1,8 @@
 import { useRef } from 'preact/hooks'
+import { Icon } from './Icon.jsx'
 
 // A full-width tappable row. onLongPress fires after 500 ms of holding still.
-export function Row ({ title, sub, end, onClick, onLongPress, clamp, label }) {
+export function Row ({ title, sub, end, icon, onClick, onLongPress, clamp, label }) {
   const timer = useRef(null)
   const longFired = useRef(false)
   const start = () => {
@@ -26,6 +27,7 @@ export function Row ({ title, sub, end, onClick, onLongPress, clamp, label }) {
       onPointerCancel={cancel}
       onContextMenu={e => { if (onLongPress) e.preventDefault() }}
     >
+      {icon && <span class="row-icon"><Icon name={icon} /></span>}
       <span class="row-main">
         <span class={'row-title' + (clamp ? ' clamp' : '')}>{title}</span>
         {sub && <span class="meta">{sub}</span>}

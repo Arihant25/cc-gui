@@ -8,6 +8,7 @@ const PATHS = {
   copy: 'M9 9h10v11H9zM5 15V4h10',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6',
   pencil: 'M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4',
+  file: 'M6 3h8l4 4v14H6zM14 3v4h4',
   folder: 'M3 6h6l2 2h10v11H3z',
   folderPlus: 'M3 6h6l2 2h10v11H3zM12 11v5M9.5 13.5h5',
   folderOpen: 'M3 19V6h6l2 2h8v3M3 19l3-8h16l-3 8z',
