@@ -230,6 +230,10 @@ section { padding-top: var(--s32); padding-bottom: var(--s32); }
 h2 { font-size: var(--fs-h2); line-height: 1.02; font-weight: 500; letter-spacing: -0.045em; }
 .copy p { color: var(--text-2); font-size: 1.125rem; }
 
+/* Demo video */
+.demo { margin: 0; display: flex; flex-direction: column; align-items: center; gap: var(--s4); }
+.demo video { display: block; width: min(340px, 100%); height: auto; border-radius: var(--r-panel); border: 1px solid var(--hairline); background: #050505; }
+
 /* Feature list */
 #more-h { margin-bottom: var(--s16); max-width: 16ch; }
 .more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s16); margin: 0; }
