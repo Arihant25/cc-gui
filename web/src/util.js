@@ -142,3 +142,31 @@ export function splitAttached (text) {
   if (!m) return { text, images: [] }
   return { text: text.slice(0, m.index), images: m[1].trim().split('\n').map(l => l.slice(2).trim()).filter(Boolean) }
 }
+
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
+
+// Claude Code says when a usage limit resets in UTC, for example "resets 9:40am (UTC)" or
+// "resets Dec 9, 5pm (UTC)". Rewrites those times in the phone's own time zone.
+export function localResetTimes (text) {
+  return String(text || '').replace(/\b(resets\s+)(?:([A-Za-z]{3})\w*\s+(\d{1,2}),?\s+(?:at\s+)?)?(\d{1,2})(?::(\d{2}))?\s*([ap]m)\s*\(UTC\)/gi,
+    (all, lead, mon, day, h, m, ap) => {
+      const hour = Number(h) % 12 + (ap.toLowerCase() === 'pm' ? 12 : 0)
+      const now = new Date()
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), hour, Number(m || 0)))
+      if (mon) {
+        const mi = MONTHS.indexOf(mon.toLowerCase())
+        if (mi < 0) return all
+        d.setUTCMonth(mi, Number(day))
+        if (d.getTime() < now.getTime() - 86400000) d.setUTCFullYear(d.getUTCFullYear() + 1)
+      } else {
+        // Without a date, take the occurrence nearest to now, so an old message keeps its day.
+        const diff = d.getTime() - now.getTime()
+        if (diff < -12 * 3600000) d.setUTCDate(d.getUTCDate() + 1)
+        else if (diff > 12 * 3600000) d.setUTCDate(d.getUTCDate() - 1)
+      }
+      const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+      const sameDay = d.toDateString() === now.toDateString()
+      const date = sameDay ? '' : d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ', '
+      return lead + date + time
+    })
+}

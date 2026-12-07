@@ -31,11 +31,29 @@ export function createLimits (onChange) {
     let changed = false
     if (rl.five_hour) changed = set('fiveHour', rl.five_hour.used_percentage, rl.five_hour.resets_at, at) || changed
     if (rl.seven_day) changed = set('sevenDay', rl.seven_day.used_percentage, rl.seven_day.resets_at, at) || changed
+    expire()
     if (changed) onChange(limits)
+  }
+
+  // A reading stays saved until Claude Code shows its status line again, which turns run by
+  // this server do not do. Once a window's reset time has passed, its usage is back at 0.
+  function expire () {
+    const now = Date.now()
+    let changed = false
+    for (const key of ['fiveHour', 'sevenDay']) {
+      const cur = limits[key]
+      if (cur && cur.resetsAt && cur.resetsAt <= now) {
+        limits[key] = { pct: 0, resetsAt: null, at: cur.resetsAt }
+        changed = true
+      }
+    }
+    return changed
   }
 
   fs.watchFile(STATUSLINE_FILE, { interval: 5000 }, readFile)
   readFile()
+  expire()
+  setInterval(() => { if (expire()) onChange(limits) }, 30000).unref()
 
   return {
     get: () => limits,

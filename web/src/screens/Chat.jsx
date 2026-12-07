@@ -12,7 +12,7 @@ import { Toast, toast } from '../components/Toast.jsx'
 import { Markdown } from '../components/Markdown.jsx'
 import { Diff } from '../components/Diff.jsx'
 import { ConnBanner } from '../components/Banner.jsx'
-import { MODES, MODELS, modeLabel, toolLabel, statusWord, baseName, homeShort, clock, money, tokens, relPath, middle } from '../util.js'
+import { MODES, MODELS, modeLabel, toolLabel, statusWord, baseName, homeShort, clock, money, tokens, relPath, middle, localResetTimes } from '../util.js'
 import { langFromPath } from '../syntax.js'
 
 export function Chat () {
@@ -106,7 +106,7 @@ function Item ({ item, cwd, reply, onOpen }) {
     case 'note':
       return <div class="turn-meta">{item.text}</div>
     case 'error':
-      return <div class="msg-error" role="alert">{item.text}</div>
+      return <div class="msg-error" role="alert">{localResetTimes(item.text)}</div>
   }
   return null
 }
@@ -195,7 +195,7 @@ function Reply ({ text }) {
       onPointerCancel={cancel}
       onContextMenu={e => { if (!selectable && e.pointerType !== 'mouse' && !e.target.closest('a')) e.preventDefault() }}
     >
-      <Markdown text={text} />
+      <Markdown text={localResetTimes(text)} />
     </div>
   )
 }

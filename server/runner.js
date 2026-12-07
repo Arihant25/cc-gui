@@ -169,11 +169,17 @@ function startSdkTurn ({ prompt, cwd, sessionId, mode, model }, handle, emit, as
   if (sessionId) options.resume = sessionId
   if (model) options.model = model
   const q = sdk.query({ prompt, options })
+  let gotResult = false
   const done = (async () => {
     try {
-      for await (const m of q) handle(m)
+      for await (const m of q) {
+        if (m.type === 'result') gotResult = true
+        handle(m)
+      }
     } catch (err) {
-      if (!abort.signal.aborted) emit({ type: 'error', message: 'Claude Code stopped with an error: ' + err.message })
+      // After a failed result, such as a usage limit, the SDK also throws the same message. The
+      // chat already shows it, so only report errors that end a turn before its result.
+      if (!abort.signal.aborted && !gotResult) emit({ type: 'error', message: 'Claude Code stopped with an error: ' + err.message })
     }
   })()
   return {
@@ -201,6 +207,7 @@ function startCliTurn ({ prompt, cwd, sessionId, mode, model }, handle, emit) {
   const child = spawn(claudePath(), args, { cwd, stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, IS_SANDBOX: '1' } })
   child.stdin.end(prompt)
   let buf = ''
+  let gotResult = false
   child.stdout.on('data', chunk => {
     buf += chunk
     let i
@@ -209,7 +216,9 @@ function startCliTurn ({ prompt, cwd, sessionId, mode, model }, handle, emit) {
       buf = buf.slice(i + 1)
       if (!line.trim()) continue
       try {
-        handle(JSON.parse(line))
+        const m = JSON.parse(line)
+        if (m.type === 'result') gotResult = true
+        handle(m)
       } catch {}
     }
   })
@@ -217,7 +226,7 @@ function startCliTurn ({ prompt, cwd, sessionId, mode, model }, handle, emit) {
   child.stderr.on('data', d => { stderr = (stderr + d).slice(-2000) })
   const done = new Promise(resolve => {
     child.on('close', code => {
-      if (code && code !== 130 && !child.killed) emit({ type: 'error', message: `claude exited with code ${code}. ${stderr.trim().split('\n').pop() || ''}` })
+      if (code && code !== 130 && !child.killed && !gotResult) emit({ type: 'error', message: `claude exited with code ${code}. ${stderr.trim().split('\n').pop() || ''}` })
       resolve()
     })
     child.on('error', err => {
