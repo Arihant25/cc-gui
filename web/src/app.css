@@ -516,10 +516,8 @@ textarea.input { resize: none; line-height: var(--lh-body); }
   .composer { padding: var(--s1) var(--s2) calc(var(--s1) + env(safe-area-inset-bottom)); gap: var(--s1); }
   .composer .limits, .composer .chips { display: none; }
   .status-line { font-size: var(--fs-meta); }
-  .dock { flex-direction: row; align-items: flex-end; }
-  .dock-input { flex: 1; min-width: 0; min-height: 40px; max-height: 22dvh; padding: var(--s2) var(--s3); }
-  .dock-bar { flex: none; padding: 0 var(--s1) 0 0; min-height: 40px; }
-  .dock-bar .spacer, .dock-bar .wave { display: none; }
+  .dock-input { min-height: 40px; max-height: 22dvh; padding: var(--s2) var(--s3) 0; }
+  .dock-bar { padding: 0 var(--s1) var(--s1); }
   .dock-bar .btn-primary { min-width: 0; }
   .mode-label { padding: 0 var(--s2); }
   .queue-list { max-height: 18dvh; }
