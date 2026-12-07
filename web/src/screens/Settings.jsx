@@ -53,8 +53,31 @@ export function Settings () {
           </form>
         )}
         {cfg && <Snippets />}
+        {cfg && <Restart />}
       </div>
     </div>
+  )
+}
+
+// Restarts the server with the code on disk, for example after an update. With a turn running,
+// the server waits until it ends.
+function Restart () {
+  const [msg, setMsg] = useState('')
+  const restart = async () => {
+    try {
+      const r = await call('restart')
+      setMsg(r.restarting ? 'Restarting. The app reconnects in a few seconds.' : 'The server restarts when the running turn ends.')
+    } catch (err) {
+      setMsg('The server did not restart. ' + err.message)
+    }
+  }
+  return (
+    <section class="pad stack" aria-labelledby="server-h">
+      <h2 id="server-h" class="section-label">Server</h2>
+      <p class="meta">Restart the server after updating cc-gui. If Claude is working, it waits until the turn ends.</p>
+      <Button kind="plain" onClick={restart}>Restart server</Button>
+      {msg && <p class="secondary" role="status">{msg}</p>}
+    </section>
   )
 }
 

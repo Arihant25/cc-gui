@@ -209,10 +209,9 @@ cd ~/cc-gui
 git pull
 npm install
 npm run build
-tmux kill-session -t cc-gui
 ```
 
-Then start the server again as in step 8.
+Then tap Restart server in the app's Settings. It waits for a running turn to end. If the app can't reach the server, start it as in step 8.
 
 ## Troubleshooting
 
@@ -220,7 +219,7 @@ The app says it can't reach the server. Start the server again as in step 8, the
 
 The app says the server refused it. Open the link that `start.sh` prints. The token is in `~/.config/cc-gui/token` inside Debian. Delete that file and restart the server to make a new token.
 
-The server does not start. Read its output in plain Termux with `tmux attach -t cc-gui`. Press Ctrl+B, then D, to leave it running.
+The server does not start. In plain Termux, read `~/.cache/cc-gui/widget.log` and `~/.cache/cc-gui/server.log`. If tmux is installed in Termux, the server runs there instead, so read its output with `tmux attach -t cc-gui` and press Ctrl+B, then D, to leave it running.
 
 Port 8787 is taken. Put `{"port": 8788}` in `~/.config/cc-gui/config.json` inside Debian, then restart the server.
 
@@ -232,12 +231,96 @@ The screen view says adb is not connected. Turn on Wireless debugging and run `a
 
 ## How it works
 
-```
-Chrome (installed web app)  <--WebSocket with token-->  Node server in Termux  -->  Claude Agent SDK  -->  Claude Code
-        127.0.0.1:8787                                   server/index.js           server/runner.js
+Everything runs on the phone. Chrome shows the app, and a Node server in Debian inside Termux runs Claude Code for it. Nothing listens on the network: the server binds to 127.0.0.1 only.
+
+```mermaid
+flowchart LR
+  subgraph phone["Android phone"]
+    direction LR
+
+    subgraph chrome["Chrome · installed web app"]
+      ui["Preact app<br/>web/src<br/>Projects · Chat · Sessions · Files · Settings"]
+      sw["Service worker<br/>web/public/sw.js<br/>offline app shell"]
+    end
+
+    subgraph termux["Termux"]
+      widget["Termux:Widget task<br/>Termux:Boot"]
+      start["scripts/start.sh<br/>restart loop"]
+
+      subgraph debian["Debian in proot"]
+        server["server/index.js<br/>HTTP + WebSocket on 127.0.0.1:8787<br/>event log · RPC · approvals"]
+        runner["runner.js<br/>one turn at a time per chat"]
+        sdk["Claude Agent SDK"]
+        cc["Claude Code<br/>~/.local/bin/claude"]
+        sessions["sessions.js<br/>history from<br/>~/.claude/projects/*.jsonl"]
+        files["files.js<br/>project files · image uploads"]
+        limits["limits.js<br/>5h and 7d limits"]
+        statusline["scripts/statusline.py<br/>saves Claude Code's status line JSON"]
+        system["system.js<br/>CPU and RAM"]
+        adbjs["adb.js<br/>screenshots · taps · swipes"]
+        config[("~/.config/cc-gui<br/>token · config · costs")]
+      end
+    end
+
+    adbd["Android adbd<br/>Wireless debugging<br/>127.0.0.1:5555"]
+    notify["Android notifications<br/>Termux:API or adb"]
+  end
+
+  api[("Anthropic API")]
+
+  widget --> start --> server
+  ui <-- "WebSocket with token<br/>events, RPC, approvals" --> server
+  server -- "built app from web/dist" --> sw
+  server --> runner --> sdk --> cc
+  cc -- "HTTPS" --> api
+  cc -- "writes" --> sessions
+  cc -- "runs" --> statusline --> limits
+  server --> sessions
+  server --> files
+  server --> limits
+  server --> system
+  server --> adbjs <--> adbd
+  server --> notify
+  server --- config
 ```
 
-The server binds to 127.0.0.1 only and hosts the built app from `web/dist`. Every event has a rising sequence number, and the server keeps the last 2,000 so the app can replay what it missed after the phone sleeps. Session history comes from Claude Code's own files, so there is no database. The live screen uses `adb exec-out screencap` about twice a second and skips frames that have not changed.
+A prompt, from the tap on Send to the reply on screen:
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor you as You
+  participant app as App in Chrome
+  participant srv as Server
+  participant sdk as Agent SDK and Claude Code
+  participant api as Anthropic API
+
+  you->>app: Type a prompt, tap Send
+  app->>srv: prompt over the WebSocket
+  srv->>sdk: start a turn in the project folder
+  loop until the turn ends
+    sdk->>api: model request
+    api-->>sdk: streamed reply and tool calls
+    sdk-->>srv: messages
+    srv-->>app: numbered events: text, tool rows, diffs
+    opt the mode asks before a tool runs
+      srv-->>app: approval request
+      app-->>srv: Allow or Deny
+    end
+  end
+  sdk-->>srv: result with cost and tokens
+  srv-->>app: turn end
+  app->>app: send the next queued prompt, if any
+  srv-->>you: notification, if the app is closed
+```
+
+A few details:
+
+- Every event has a rising sequence number, and the server keeps the last 2,000 of them. After the phone sleeps, the app asks for what it missed and replays it, so a turn keeps going when the screen is off.
+- There is no database. Session history comes from Claude Code's own files in `~/.claude/projects`, and settings live in `~/.config/cc-gui`.
+- The live screen uses `adb exec-out screencap` about twice a second and skips frames that have not changed. Taps and swipes go back through `adb shell input`.
+- The usage limits come from the JSON Claude Code gives its status line, which `scripts/statusline.py` saves, and from rate limit events during turns.
+- To restart, the server exits with code 75 and the loop in `scripts/start.sh` starts it again with the code on disk. Restart server in Settings does this, and waits for a running turn to end first.
 
 ## Security
 

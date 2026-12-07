@@ -260,6 +260,7 @@ function startRun (msg) {
     runs.delete(run.id)
     record({ type: 'turn_end', runId: run.id, chatId: run.chatId, sessionId: run.sessionId })
     phoneNotify('Claude finished', run.lastText || run.cwd)
+    if (restartPending && runs.size === 0) restartNow()
   })
   return { runId: run.id }
 }
@@ -291,6 +292,15 @@ function realFolderPath (p) {
 
 // Folders the app must never delete or rename: anything outside the home folder or shared storage, the home
 // folder itself, its hidden folders (Claude Code, config, caches), cc-gui itself, and folders with a running turn.
+// Restarting: the server exits with 75 and the loop in scripts/start.sh starts it again with the
+// code on disk. With a turn running, it waits until the last turn ends.
+const RESTART_CODE = 75
+let restartPending = false
+function restartNow () {
+  console.log('Restarting.')
+  setTimeout(() => process.exit(RESTART_CODE), 300)
+}
+
 function protectedFolder (full, verb = 'delete') {
   const home = os.homedir()
   const under = (p, root) => p === root || p.startsWith(root + path.sep)
@@ -417,6 +427,14 @@ const rpc = {
   },
   upload ({ cwd, name, type, data }) {
     return saveUpload(expandHome(String(cwd || '')), { name, type, data })
+  },
+  restart () {
+    if (runs.size === 0) {
+      restartNow()
+      return { restarting: true }
+    }
+    restartPending = true
+    return { restarting: false, waiting: runs.size }
   },
   adb_retry () {
     return adb.retry()

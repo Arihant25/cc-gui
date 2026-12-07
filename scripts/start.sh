@@ -22,7 +22,9 @@ if [ -n "$PREFIX" ] && [ -d "$PREFIX/var/lib/proot-distro" ] && [ ! -f /etc/debi
     "$ROOTFS"/*) INNER="${DIR#"$ROOTFS"}" ;;
     *) INNER=/root/cc-gui ;;
   esac
-  RUN="cd \"$INNER\" && { [ -d web/dist ] || npm run build; } && IS_SANDBOX=1 exec node server/index.js"
+  # The loop starts the server again when it exits with 75, which it does to restart itself
+  # (Restart server in Settings). It also keeps proot alive across that restart.
+  RUN="cd \"$INNER\" && { [ -d web/dist ] || npm run build; } && while :; do IS_SANDBOX=1 node server/index.js; [ \$? = 75 ] || break; done"
   LOG="$HOME/.cache/cc-gui/server.log"
   mkdir -p "$(dirname "$LOG")"
   P0=$(grep -o '"port": *[0-9]*' "$ROOTFS/root/.config/cc-gui/config.json" 2>/dev/null | grep -o '[0-9]*$' || true)
@@ -47,7 +49,7 @@ else
   if tmux has-session -t cc-gui 2>/dev/null; then
     echo "cc-gui is already running. Restart it with: tmux kill-session -t cc-gui, then run this script again."
   else
-    tmux new-session -d -s cc-gui "cd '$DIR' && IS_SANDBOX=1 node server/index.js"
+    tmux new-session -d -s cc-gui "cd '$DIR' && while :; do IS_SANDBOX=1 node server/index.js; [ \$? = 75 ] || break; done"
   fi
   TOKEN_FILE="$HOME/.config/cc-gui/token"
 fi
