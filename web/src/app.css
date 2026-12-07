@@ -506,3 +506,23 @@ textarea.input { resize: none; line-height: var(--lh-body); }
 }
 .tip.on { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .tip { transition: none; } }
+
+/* Short windows, such as split screen or landscape with the keyboard up. Drop what can go and
+   tighten the rest, so the chat keeps most of the height. */
+@media (max-height: 560px) {
+  :root { --tap: 40px; --header-h: 44px; }
+  .header-title { padding: 0; }
+  .header-title .meta { display: none; }
+  .composer { padding: var(--s1) var(--s2) calc(var(--s1) + env(safe-area-inset-bottom)); gap: var(--s1); }
+  .composer .limits, .composer .chips { display: none; }
+  .status-line { font-size: var(--fs-meta); }
+  .dock { flex-direction: row; align-items: flex-end; }
+  .dock-input { flex: 1; min-width: 0; min-height: 40px; max-height: 22dvh; padding: var(--s2) var(--s3); }
+  .dock-bar { flex: none; padding: 0 var(--s1) 0 0; min-height: 40px; }
+  .dock-bar .spacer, .dock-bar .wave { display: none; }
+  .dock-bar .btn-primary { min-width: 0; }
+  .mode-label { padding: 0 var(--s2); }
+  .queue-list { max-height: 18dvh; }
+  .composer .img-thumb img, .composer .img-thumb .img-missing { height: 48px; }
+  .screen-pane:not(.full) { flex-basis: 40%; }
+}
