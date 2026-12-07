@@ -32,7 +32,13 @@ export let state = {
   mode: prefs.mode || DEFAULT_MODE,
   model: prefs.model || '',
   draft: '',
-  toast: ''
+  attachments: [], // paths relative to the project, waiting to go with the next prompt
+  limits: null,
+  adb: null,
+  screen: { open: false, full: false, url: '', fps: 0, slow: 0, lastFrameAt: 0 },
+  screenActions: [], // newest first, at most 10
+  snippets: [],
+  share: null // text shared from another app, waiting for a project
 }
 
 const listeners = new Set()
@@ -144,8 +150,11 @@ export function retry () {
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') {
+  const visible = document.visibilityState === 'visible'
+  send({ type: 'visibility', visible })
+  if (visible) {
     if (!ws) retry()
+    if (state.screen.open) send({ type: 'screen', on: true })
   }
   for (const fn of visibilityHooks) fn(document.visibilityState === 'visible')
 })
@@ -179,7 +188,16 @@ export function call (method, params = {}) {
 }
 
 export const binaryHandlers = new Set()
+const frameTimes = []
 function onBinary (data) {
+  const now = Date.now()
+  frameTimes.push(now)
+  while (frameTimes.length && now - frameTimes[0] > 5000) frameTimes.shift()
+  const fps = frameTimes.length > 1 ? (frameTimes.length - 1) / ((now - frameTimes[0]) / 1000) : 0
+  const old = state.screen.url
+  const url = URL.createObjectURL(new Blob([data], { type: 'image/png' }))
+  set(s => ({ screen: { ...s.screen, url, fps, slow: 0, lastFrameAt: now } }))
+  if (old) setTimeout(() => URL.revokeObjectURL(old), 1000)
   for (const fn of binaryHandlers) fn(data)
 }
 
@@ -199,6 +217,19 @@ function onMessage (msg) {
     onWelcome(msg)
     return
   }
+  if (msg.type === 'limits') {
+    set({ limits: msg.limits })
+    return
+  }
+  if (msg.type === 'adb_status') {
+    set({ adb: msg.status })
+    return
+  }
+  if (msg.type === 'screen_slow') {
+    set(s => ({ screen: { ...s.screen, slow: msg.ms } }))
+    return
+  }
+  if (msg.type === 'frame_meta') return
   if (msg.type === 'prompt_ack') {
     if (msg.error) {
       setChat(c => ({ items: [...c.items, { kind: 'error', text: msg.error }], running: false }))
@@ -209,6 +240,10 @@ function onMessage (msg) {
     if (msg.seq <= state.lastSeq && !replaying) return
     if (msg.seq > state.lastSeq) state.lastSeq = msg.seq
   }
+  if (msg.type === 'screen_action') {
+    if (!state.screenActions.some(a => a.seq === msg.seq)) set({ screenActions: [msg, ...state.screenActions].slice(0, 10) })
+    return
+  }
   applyEvent(msg)
   for (const fn of eventHooks) fn(msg)
 }
@@ -217,7 +252,10 @@ let replaying = false
 let bootId = null
 
 async function onWelcome (msg) {
-  set({ fallback: !!msg.fallback })
+  set({ fallback: !!msg.fallback, limits: msg.limits || null, adb: msg.adb || null })
+  send({ type: 'visibility', visible: document.visibilityState === 'visible' })
+  if (state.screen.open) send({ type: 'screen', on: true })
+  call('config_get').then(c => set({ snippets: c.snippets || [] }), () => {})
   const chat = state.chat
   const fresh = state.lastSeq === 0 || msg.gap
   bootId = msg.bootId
@@ -357,7 +395,11 @@ export function go (screen) {
 }
 
 export function openProject (cwd) {
-  set({ chat: emptyChat(cwd), pending: [], screen: 'chat' })
+  if (state.share) {
+    state.draft = state.share
+    set({ share: null, draftVersion: (state.draftVersion || 0) + 1 })
+  }
+  set({ chat: emptyChat(cwd), pending: [], screen: 'chat', attachments: [] })
   saveChatRef()
 }
 
@@ -371,8 +413,9 @@ export function openSession (s) {
   loadHistory(s.id, null)
 }
 
-export function sendPrompt (text, attachments) {
+export function sendPrompt (text) {
   const c = state.chat
+  const attachments = state.attachments.slice()
   text = text.trim()
   if (!text || c.running) return false
   const ok = send({
@@ -389,7 +432,10 @@ export function sendPrompt (text, attachments) {
     setChat({ items: [...c.items, { kind: 'error', text: "Can't reach the server. Run scripts/start.sh in Termux, then tap Retry." }] })
     return false
   }
-  setChat({ items: [...c.items, { kind: 'user', text }], running: true, startedAt: Date.now(), step: 'Starting Claude Code' })
+  const shown = attachments.length ? text + '\n\nAttached files:\n' + attachments.map(p => '- ' + p).join('\n') : text
+  setChat({ items: [...c.items, { kind: 'user', text: shown }], running: true, startedAt: Date.now(), step: 'Starting Claude Code' })
+  set({ attachments: [] })
+  askNotifyPermission()
   return true
 }
 
@@ -415,4 +461,59 @@ export function setModel (model) {
 
 export function setDraft (draft) {
   state.draft = draft
+}
+
+// Asked on the first prompt, because Chrome only shows the question after a tap.
+function askNotifyPermission () {
+  if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {})
+}
+
+export function insertIntoDraft (text) {
+  const d = state.draft || ''
+  state.draft = d && !/\s$/.test(d) ? d + ' ' + text : d + text
+  set({ draftVersion: (state.draftVersion || 0) + 1 })
+}
+
+export async function attachImage (file) {
+  const data = await new Promise((resolve, reject) => {
+    const r = new FileReader()
+    r.onload = () => resolve(String(r.result).split(',')[1] || '')
+    r.onerror = () => reject(new Error('The image could not be read.'))
+    r.readAsDataURL(file)
+  })
+  const saved = await call('upload', { cwd: state.chat.cwd, name: file.name, type: file.type, data })
+  set({ attachments: [...state.attachments, saved.path] })
+}
+
+export function removeAttachment (p) {
+  set({ attachments: state.attachments.filter(x => x !== p) })
+}
+
+export function setScreen (patch) {
+  const next = { ...state.screen, ...patch }
+  if (patch.open !== undefined && patch.open !== state.screen.open) {
+    send({ type: 'screen', on: patch.open })
+    if (!patch.open) next.full = false
+  }
+  set({ screen: next })
+}
+
+export function saveSnippets (snippets) {
+  return call('config_set', { snippets }).then(c => set({ snippets: c.snippets || [] }))
+}
+
+// Text shared from another app arrives as /share?title=...&text=...&url=...
+export function takeShare () {
+  if (location.pathname !== '/share') return
+  const q = new URLSearchParams(location.search)
+  const text = [q.get('title'), q.get('text'), q.get('url')].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join('\n')
+  history.replaceState(null, '', '/' + location.hash)
+  if (!text) return
+  if (state.chat.cwd) {
+    state.chat = { ...emptyChat(state.chat.cwd) }
+    state.draft = text
+    set({ screen: 'chat', pending: [], draftVersion: (state.draftVersion || 0) + 1 })
+  } else {
+    set({ share: text, screen: 'projects' })
+  }
 }

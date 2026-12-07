@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { useStore, go, newChat, sendPrompt, interrupt, answerPermission, setMode, setModel, setDraft, state } from '../store.js'
+import { useStore, go, newChat, sendPrompt, interrupt, answerPermission, setMode, setModel, setDraft, state, attachImage, removeAttachment, setScreen, insertIntoDraft } from '../store.js'
+import { Limits } from '../components/Limits.jsx'
+import { ScreenView } from '../components/ScreenView.jsx'
 import { Header } from '../components/Header.jsx'
 import { Button } from '../components/Button.jsx'
 import { Sheet } from '../components/Sheet.jsx'
@@ -35,9 +37,11 @@ export function Chat () {
   return (
     <div class="screen">
       <Header title={middle(baseName(c.cwd), 40)} sub={sub} onBack={() => go('projects')} backLabel="Projects">
+        <Button kind="quiet" onClick={() => setScreen({ open: !s.screen.open })} aria-pressed={s.screen.open}>Screen</Button>
         <Button kind="quiet" onClick={() => setSheet('menu')}>Menu</Button>
       </Header>
       <ConnBanner />
+      {s.screen.open && <ScreenView />}
       <main class="scroll" ref={scroller} onScroll={onScroll}>
         <div class="chat" aria-live="polite">
           {c.loading && <p class="secondary">Loading the session.</p>}
@@ -47,7 +51,7 @@ export function Chat () {
           {c.items.map((item, i) => <Item key={i} item={item} cwd={c.cwd} onOpen={() => setOpenTool(item)} />)}
         </div>
       </main>
-      <Composer chat={c} mode={s.mode} model={s.model} onMode={() => setSheet('mode')} />
+      <Composer chat={c} mode={s.mode} model={s.model} onMode={() => setSheet('mode')} attachments={s.attachments} snippets={s.snippets} draftVersion={s.draftVersion} />
       {openTool && <ToolSheet item={c.items.find(x => x.kind === 'tool' && x.id === openTool.id) || openTool} cwd={c.cwd} onClose={() => setOpenTool(null)} />}
       {sheet === 'mode' && <ModeSheet mode={s.mode} model={s.model} onClose={() => setSheet(null)} />}
       {sheet === 'menu' && <MenuSheet onClose={() => setSheet(null)} />}
@@ -86,10 +90,20 @@ function Item ({ item, cwd, onOpen }) {
   return null
 }
 
-function Composer ({ chat, mode, onMode }) {
+const Speech = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition)
+
+function Composer ({ chat, mode, onMode, attachments, snippets, draftVersion }) {
   const [text, setText] = useState(state.draft || '')
   const [now, setNow] = useState(Date.now())
+  const [busy, setBusy] = useState('')
+  const [error, setError] = useState('')
+  const [listening, setListening] = useState(false)
   const ta = useRef(null)
+  const fileInput = useRef(null)
+  const rec = useRef(null)
+
+  // Another screen changed the draft, for example a long press in Files or a share.
+  useEffect(() => { setText(state.draft || '') }, [draftVersion])
 
   useEffect(() => {
     if (!chat.running) return
@@ -110,18 +124,79 @@ function Composer ({ chat, mode, onMode }) {
   }
   const waiting = /approval/i.test(chat.step)
 
+  const onFiles = async e => {
+    const files = [...e.currentTarget.files]
+    e.currentTarget.value = ''
+    setError('')
+    for (const f of files) {
+      setBusy(`Uploading ${f.name}`)
+      try { await attachImage(f) } catch (err) { setError(err.message) }
+    }
+    setBusy('')
+  }
+
+  const dictate = () => {
+    if (listening && rec.current) { rec.current.stop(); return }
+    const r = new Speech()
+    r.lang = navigator.language || 'en-US'
+    r.interimResults = false
+    r.continuous = false
+    r.onresult = ev => {
+      const said = [...ev.results].map(x => x[0].transcript).join(' ').trim()
+      if (said) {
+        const cur = state.draft || ''
+        update(cur && !/\s$/.test(cur) ? cur + ' ' + said : cur + said)
+      }
+    }
+    r.onerror = ev => { if (ev.error !== 'no-speech' && ev.error !== 'aborted') setError(`Dictation stopped (${ev.error}). Check that Chrome may use the microphone.`) }
+    r.onend = () => setListening(false)
+    rec.current = r
+    setError('')
+    setListening(true)
+    r.start()
+  }
+
+  const useSnippet = sn => {
+    const cur = state.draft || ''
+    update(cur && !/\s$/.test(cur) ? cur + ' ' + sn.text : cur + sn.text)
+    if (ta.current) ta.current.focus()
+  }
+
   return (
     <div class="composer">
+      <Limits />
       {chat.running && (
         <div class="status-line" role="status">
           <span class={waiting ? 'st-waiting' : ''}>{chat.step || 'Working'}</span> · {clock(now - chat.startedAt)}
         </div>
       )}
+      {snippets.length > 0 && (
+        <div class="chips" role="list" aria-label="Snippets">
+          {snippets.map((sn, i) => <button key={i} type="button" role="listitem" class="chip" onClick={() => useSnippet(sn)}>{sn.name}</button>)}
+        </div>
+      )}
+      {attachments.length > 0 && (
+        <ul class="attachments" aria-label="Attached images">
+          {attachments.map(p => (
+            <li key={p}>
+              <span class="att-name">{p.split('/').pop()}</span>
+              <Button kind="quiet" small onClick={() => removeAttachment(p)} aria-label={`Remove ${p.split('/').pop()}`}>Remove</Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {busy && <p class="meta" role="status">{busy}</p>}
+      {error && <p class="msg-error" role="alert">{error}</p>}
       <div class="composer-top">
         <label for="prompt">Prompt</label>
-        <button type="button" class="mode-label" onClick={onMode} aria-label={`Mode is ${modeLabel(mode)}. Change mode or model`}>
-          Mode: <strong>{modeLabel(mode)}</strong>
-        </button>
+        <span class="composer-tools">
+          <Button kind="quiet" small onClick={() => fileInput.current.click()}>Attach image</Button>
+          {Speech && <Button kind="quiet" small onClick={dictate} aria-pressed={listening}>{listening ? 'Stop dictation' : 'Dictate'}</Button>}
+          <button type="button" class="mode-label" onClick={onMode} aria-label={`Mode is ${modeLabel(mode)}. Change mode or model`}>
+            Mode: <strong>{modeLabel(mode)}</strong>
+          </button>
+        </span>
+        <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={onFiles} />
       </div>
       <div class="composer-row">
         <textarea
@@ -247,6 +322,7 @@ function MenuSheet ({ onClose }) {
     <Sheet title="Menu" onClose={onClose}>
       <ul class="list">
         <li><Row title="New chat in this folder" onClick={pick(newChat)} /></li>
+        <li><Row title="Files in this project" onClick={pick(() => go('files'))} /></li>
         <li><Row title="Sessions" onClick={pick(() => go('sessions'))} /></li>
         <li><Row title="Projects" onClick={pick(() => go('projects'))} /></li>
         <li><Row title="Settings" onClick={pick(() => go('settings'))} /></li>

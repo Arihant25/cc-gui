@@ -84,6 +84,10 @@ function makeNormaliser (emit, cwd) {
       emit({ type: 'session', sessionId: m.session_id, model: m.model, mode: m.permissionMode })
       return
     }
+    if (m.type === 'rate_limit_event') {
+      emit({ type: 'rate_limit', info: m.rate_limit_info })
+      return
+    }
     if (m.parent_tool_use_id) return // subagent traffic stays out of the main chat
     if (m.type === 'stream_event') {
       const ev = m.event

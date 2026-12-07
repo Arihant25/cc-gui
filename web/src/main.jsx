@@ -2,9 +2,10 @@ import { render } from 'preact'
 import './tokens.css'
 import './app.css'
 import { App } from './app.jsx'
-import { takeTokenFromUrl, connect, notifier } from './store.js'
+import { takeTokenFromUrl, connect, notifier, takeShare } from './store.js'
 
 takeTokenFromUrl()
+takeShare()
 connect()
 render(<App />, document.getElementById('app'))
 

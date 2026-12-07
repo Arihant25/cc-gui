@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
-import { call, go, useStore } from '../store.js'
+import { call, go, useStore, saveSnippets } from '../store.js'
+import { Row } from '../components/Row.jsx'
+import { Sheet } from '../components/Sheet.jsx'
 import { Header } from '../components/Header.jsx'
 import { Field } from '../components/Field.jsx'
 import { Button } from '../components/Button.jsx'
@@ -48,7 +50,50 @@ export function Settings () {
             </p>
           </form>
         )}
+        {cfg && <Snippets />}
       </div>
     </div>
+  )
+}
+
+function Snippets () {
+  const s = useStore()
+  const [edit, setEdit] = useState(null) // { index, name, text }
+  const [err, setErr] = useState('')
+  const list = s.snippets
+  const save = async () => {
+    const next = list.slice()
+    const item = { name: edit.name.trim(), text: edit.text.trim() }
+    if (!item.name || !item.text) { setErr('A snippet needs a name and a text.'); return }
+    if (edit.index == null) next.push(item)
+    else next[edit.index] = item
+    try { await saveSnippets(next); setEdit(null); setErr('') } catch (e) { setErr(e.message) }
+  }
+  const remove = async () => {
+    try { await saveSnippets(list.filter((_, i) => i !== edit.index)); setEdit(null) } catch (e) { setErr(e.message) }
+  }
+  return (
+    <section class="stack" aria-labelledby="snip-h">
+      <h2 id="snip-h" class="section-label">Snippets</h2>
+      <p class="meta pad-x">Snippets show as chips above the prompt. Tap a chip to put its text in the prompt.</p>
+      <ul class="list">
+        {list.map((x, i) => (
+          <li key={i}><Row title={x.name} sub={x.text} onClick={() => setEdit({ index: i, name: x.name, text: x.text })} label={`Edit snippet ${x.name}`} /></li>
+        ))}
+        <li><Row title="Add snippet" onClick={() => setEdit({ index: null, name: '', text: '' })} /></li>
+      </ul>
+      {edit && (
+        <Sheet title={edit.index == null ? 'Add snippet' : 'Edit snippet'} onClose={() => setEdit(null)} footer={
+          <>
+            <Button kind="primary" block onClick={save}>Save snippet</Button>
+            {edit.index != null && <Button kind="danger" block onClick={remove}>Delete snippet</Button>}
+          </>
+        }>
+          <Field id="snip-name" label="Name on the chip" value={edit.name} onInput={e => setEdit({ ...edit, name: e.currentTarget.value })} />
+          <Field id="snip-text" label="Text or slash command" multiline rows={4} value={edit.text} onInput={e => setEdit({ ...edit, text: e.currentTarget.value })} />
+          {err && <p class="msg-error" role="alert">{err}</p>}
+        </Sheet>
+      )}
+    </section>
   )
 }

@@ -9,6 +9,10 @@ import { loadConfig, saveConfig, expandHome, loadCosts, addCost } from './config
 import { loadOrCreateToken, checkUpgrade, allowedOrigin } from './auth.js'
 import { listSessions, sessionHistory } from './sessions.js'
 import { loadSdk, startTurn, editPatch, safeMode, usingFallback } from './runner.js'
+import { listDir, readFile, saveUpload } from './files.js'
+import { createAdb, screenActions } from './adb.js'
+import { createLimits } from './limits.js'
+import { execFile } from 'node:child_process'
 
 const HOST = '127.0.0.1'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -32,6 +36,40 @@ const clients = new Set()
 function broadcast (msg) {
   const data = JSON.stringify(msg)
   for (const ws of clients) if (ws.readyState === 1) ws.send(data)
+}
+
+const limits = createLimits(l => broadcast({ type: 'limits', limits: l }))
+
+const adb = createAdb({
+  getSerial: () => config.adbSerial,
+  onStatus: st => broadcast({ type: 'adb_status', status: st }),
+  onFrame: (png, viewers, took) => {
+    for (const ws of viewers) {
+      if (ws.readyState !== 1) continue
+      ws.send(JSON.stringify({ type: 'frame_meta', took, at: Date.now() }))
+      ws.send(png, { binary: true })
+    }
+  },
+  onSlow: ms => broadcast({ type: 'screen_slow', ms })
+})
+
+// Phone notifications for when the app cannot show its own. A connected app shows them through its
+// service worker, so the server only posts one when no app is connected. It uses Termux:API when it
+// is installed, and Android's own notification command over adb otherwise.
+let hasTermuxNotify = false
+execFile('sh', ['-c', 'command -v termux-notification'], (err, out) => { hasTermuxNotify = !err && !!String(out).trim() })
+function phoneNotify (title, body) {
+  if (clients.size > 0) return
+  const text = String(body || '').slice(0, 200)
+  if (hasTermuxNotify) {
+    execFile('termux-notification', ['--id', 'cc-gui', '--title', title, '--content', text], () => {})
+    return
+  }
+  const st = adb.status()
+  if (!st.connected) return
+  // adb shell joins its arguments into one command line, so quote them for the device shell.
+  const q = v => "'" + String(v).replace(/'/g, "'\\''") + "'"
+  execFile('adb', ['-s', st.serial, 'shell', `cmd notification post -S bigtext -t ${q(title)} cc-gui ${q(text)}`], { timeout: 8000 }, () => {})
 }
 
 function record (ev) {
@@ -77,6 +115,7 @@ function runEmitter (run) {
   const emit = ev => {
     if (ev.type === 'text_delta') {
       textBuf += ev.text
+      if ((run.lastText || '').length < 300) run.lastText = (run.lastText || '') + ev.text
       if (!timer) timer = setTimeout(flush, 60)
       if (run.step !== 'Writing the reply') setStep(run, 'Writing the reply')
       return
@@ -87,8 +126,15 @@ function runEmitter (run) {
     } else if (ev.type === 'step') {
       setStep(run, ev.label)
       return
+    } else if (ev.type === 'rate_limit') {
+      limits.fromSdk(ev.info)
+      return
     } else if (ev.type === 'tool_use') {
+      run.lastText = ''
       setStep(run, 'Running ' + ev.name)
+      for (const a of screenActions(ev.name, ev.input, adb.status().size)) {
+        record({ type: 'screen_action', runId: run.id, chatId: run.chatId, ...a })
+      }
     } else if (ev.type === 'tool_result') {
       setStep(run, 'Waiting for the model')
     } else if (ev.type === 'result') {
@@ -129,6 +175,7 @@ function askPermission (run, emit) {
       })
       pending.set(requestId, { resolve, event, run, input })
       setStep(run, 'Waiting for your approval')
+      phoneNotify('Claude is waiting for your approval', tool)
       signal.addEventListener('abort', () => {
         if (pending.has(requestId)) settlePermission(requestId, 'deny', 'The turn was stopped.')
       }, { once: true })
@@ -188,6 +235,7 @@ function startRun (msg) {
     for (const [id, p] of pending) if (p.run === run) settlePermission(id, 'deny', 'The turn ended.')
     runs.delete(run.id)
     record({ type: 'turn_end', runId: run.id, chatId: run.chatId, sessionId: run.sessionId })
+    phoneNotify('Claude finished', run.lastText || run.cwd)
   })
   return { runId: run.id }
 }
@@ -242,6 +290,18 @@ const rpc = {
     if (!h) throw new Error('That session file is gone. It may have been cleaned up by Claude Code.')
     return { ...h, total: costs[h.sessionId] || null }
   },
+  files ({ cwd, path: rel }) {
+    return listDir(expandHome(String(cwd || '')), String(rel || ''))
+  },
+  file ({ cwd, path: rel }) {
+    return readFile(expandHome(String(cwd || '')), String(rel || ''))
+  },
+  upload ({ cwd, name, type, data }) {
+    return saveUpload(expandHome(String(cwd || '')), { name, type, data })
+  },
+  adb_retry () {
+    return adb.retry()
+  },
   config_get () {
     return { roots: config.roots, model: config.model, adbSerial: config.adbSerial, snippets: config.snippets, port: PORT, fallback: usingFallback() }
   },
@@ -272,7 +332,9 @@ function onMessage (ws, raw, isBinary) {
         gap,
         runs: [...runs.values()].map(runSummary),
         pending: [...pending.values()].map(p => p.event),
-        fallback: usingFallback()
+        fallback: usingFallback(),
+        limits: limits.get(),
+        adb: adb.status()
       })
       if (last > 0 && !gap) for (const ev of log) if (ev.seq > last) reply(ev)
       break
@@ -295,6 +357,14 @@ function onMessage (ws, raw, isBinary) {
     }
     case 'permission':
       settlePermission(String(msg.requestId), msg.decision === 'once' || msg.decision === 'session' ? msg.decision : 'deny', msg.note)
+      break
+    case 'visibility':
+      ws.visible = !!msg.visible
+      if (!ws.visible) adb.unwatch(ws)
+      break
+    case 'screen':
+      if (msg.on) adb.watch(ws)
+      else adb.unwatch(ws)
       break
     case 'set_mode': {
       const run = runs.get(msg.runId)
@@ -404,8 +474,9 @@ server.on('upgrade', (req, socket, head) => {
     ws.isAlive = true
     ws.on('pong', () => { ws.isAlive = true })
     ws.on('message', (raw, isBinary) => onMessage(ws, raw, isBinary))
-    ws.on('close', () => clients.delete(ws))
-    ws.on('error', () => clients.delete(ws))
+    ws.visible = true
+    ws.on('close', () => { clients.delete(ws); adb.unwatch(ws) })
+    ws.on('error', () => { clients.delete(ws); adb.unwatch(ws) })
   })
 })
 
