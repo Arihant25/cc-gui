@@ -1,0 +1,223 @@
+// Runs one turn of Claude Code and turns its messages into the app's events.
+// The Agent SDK is the normal path. If it cannot load, turns go through `claude -p` instead.
+import { spawn } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { createTwoFilesPatch } from 'diff'
+import { clip } from './sessions.js'
+
+const LOCAL_CLAUDE = path.join(os.homedir(), '.local', 'bin', 'claude')
+const MODES = new Set(['bypassPermissions', 'default', 'acceptEdits', 'plan'])
+export const DEFAULT_MODE = 'bypassPermissions'
+
+let sdk = null
+let sdkError = null
+export async function loadSdk () {
+  try {
+    sdk = await import('@anthropic-ai/claude-agent-sdk')
+  } catch (err) {
+    sdkError = err
+    console.log('Agent SDK did not load, so turns use claude -p and approvals are off:', err.message)
+  }
+  return !!sdk
+}
+export const usingFallback = () => !sdk
+
+function claudePath () {
+  return fs.existsSync(LOCAL_CLAUDE) ? LOCAL_CLAUDE : 'claude'
+}
+
+export function safeMode (mode) {
+  return MODES.has(mode) ? mode : DEFAULT_MODE
+}
+
+// Unified diff for an edit tool call, read against the file as it is now.
+export function editPatch (tool, input, cwd) {
+  try {
+    if (!input || typeof input.file_path !== 'string') return null
+    const file = path.resolve(cwd || '/', input.file_path)
+    let before = ''
+    try {
+      before = fs.readFileSync(file, 'utf8')
+    } catch {}
+    let after
+    if (tool === 'Write') {
+      after = String(input.content ?? '')
+    } else if (tool === 'Edit' || tool === 'MultiEdit') {
+      const edits = tool === 'Edit' ? [input] : (input.edits || [])
+      after = before
+      for (const e of edits) {
+        const from = String(e.old_string ?? '')
+        const to = String(e.new_string ?? '')
+        if (!from) {
+          after = to + after
+        } else if (e.replace_all) {
+          after = after.split(from).join(to)
+        } else if (after.includes(from)) {
+          after = after.replace(from, () => to)
+        } else {
+          // The text is not in the file (yet). Show the change on its own.
+          return createTwoFilesPatch(input.file_path, input.file_path, from, to, '', '', { context: 3 })
+        }
+      }
+    } else {
+      return null
+    }
+    if (before.length > 400000 || after.length > 400000) return null
+    return createTwoFilesPatch(input.file_path, input.file_path, before, after, '', '', { context: 3 })
+  } catch {
+    return null
+  }
+}
+
+function attachmentNote (attachments) {
+  if (!Array.isArray(attachments) || attachments.length === 0) return ''
+  return '\n\nAttached files:\n' + attachments.map(p => '- ' + p).join('\n')
+}
+
+// Normalises SDK and stream-json messages. Both use the same message shapes.
+function makeNormaliser (emit, cwd) {
+  let streamedText = false
+  return function handle (m) {
+    if (m.type === 'system' && m.subtype === 'init') {
+      emit({ type: 'session', sessionId: m.session_id, model: m.model, mode: m.permissionMode })
+      return
+    }
+    if (m.parent_tool_use_id) return // subagent traffic stays out of the main chat
+    if (m.type === 'stream_event') {
+      const ev = m.event
+      if (ev.type === 'content_block_delta' && ev.delta && ev.delta.type === 'text_delta') {
+        streamedText = true
+        emit({ type: 'text_delta', text: ev.delta.text })
+      } else if (ev.type === 'content_block_start' && ev.content_block && ev.content_block.type === 'tool_use') {
+        emit({ type: 'step', label: 'Preparing ' + ev.content_block.name })
+      } else if (ev.type === 'message_start') {
+        emit({ type: 'step', label: 'Waiting for the model' })
+      }
+      return
+    }
+    if (m.type === 'assistant' && m.message && Array.isArray(m.message.content)) {
+      for (const b of m.message.content) {
+        if (b.type === 'text' && !streamedText && b.text) emit({ type: 'text_delta', text: b.text })
+        if (b.type === 'tool_use') {
+          emit({ type: 'tool_use', id: b.id, name: b.name, input: b.input, patch: editPatch(b.name, b.input, cwd) })
+        }
+      }
+      streamedText = false
+      return
+    }
+    if (m.type === 'user' && m.message && Array.isArray(m.message.content)) {
+      for (const b of m.message.content) {
+        if (b.type !== 'tool_result') continue
+        let text = b.content
+        if (Array.isArray(text)) text = text.map(x => (x.type === 'text' ? x.text : '[image]')).join('\n')
+        emit({ type: 'tool_result', id: b.tool_use_id, content: clip(String(text ?? '')), isError: !!b.is_error })
+      }
+      return
+    }
+    if (m.type === 'result') {
+      const u = m.usage || {}
+      emit({
+        type: 'result',
+        sessionId: m.session_id,
+        isError: !!m.is_error || m.subtype !== 'success',
+        subtype: m.subtype,
+        cost: m.total_cost_usd || 0,
+        tokensIn: (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0),
+        tokensOut: u.output_tokens || 0,
+        durationMs: m.duration_ms || 0
+      })
+    }
+  }
+}
+
+// Starts a turn. `ask` is called for each tool that needs approval and resolves to a PermissionResult.
+// Returns { interrupt, setMode, done } where done resolves when the turn ends.
+export function startTurn ({ text, cwd, sessionId, attachments, mode, model }, emit, ask) {
+  const prompt = text + attachmentNote(attachments)
+  const handle = makeNormaliser(emit, cwd)
+  mode = safeMode(mode)
+  if (sdk) return startSdkTurn({ prompt, cwd, sessionId, mode, model }, handle, emit, ask)
+  return startCliTurn({ prompt, cwd, sessionId, mode, model }, handle, emit)
+}
+
+function startSdkTurn ({ prompt, cwd, sessionId, mode, model }, handle, emit, ask) {
+  const abort = new AbortController()
+  const options = {
+    cwd,
+    permissionMode: mode,
+    includePartialMessages: true,
+    abortController: abort,
+    pathToClaudeCodeExecutable: fs.existsSync(LOCAL_CLAUDE) ? LOCAL_CLAUDE : undefined,
+    settingSources: ['user', 'project', 'local'],
+    // Skip approvals is the default mode. Claude Code refuses it as root unless IS_SANDBOX is set.
+    allowDangerouslySkipPermissions: true,
+    env: { ...process.env, IS_SANDBOX: '1' },
+    canUseTool: (toolName, input, opts) => ask(toolName, input, opts)
+  }
+  if (sessionId) options.resume = sessionId
+  if (model) options.model = model
+  const q = sdk.query({ prompt, options })
+  const done = (async () => {
+    try {
+      for await (const m of q) handle(m)
+    } catch (err) {
+      if (!abort.signal.aborted) emit({ type: 'error', message: 'Claude Code stopped with an error: ' + err.message })
+    }
+  })()
+  return {
+    interrupt: async () => {
+      try {
+        await q.interrupt()
+      } catch {
+        abort.abort()
+      }
+    },
+    setMode: m => q.setPermissionMode(safeMode(m)).catch(() => {}),
+    done
+  }
+}
+
+function startCliTurn ({ prompt, cwd, sessionId, mode, model }, handle, emit) {
+  const args = ['-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--permission-mode', mode]
+  if (sessionId) args.push('--resume', sessionId)
+  if (model) args.push('--model', model)
+  if (mode === 'bypassPermissions') args.push('--dangerously-skip-permissions')
+  const child = spawn(claudePath(), args, { cwd, stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, IS_SANDBOX: '1' } })
+  child.stdin.end(prompt)
+  let buf = ''
+  child.stdout.on('data', chunk => {
+    buf += chunk
+    let i
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i)
+      buf = buf.slice(i + 1)
+      if (!line.trim()) continue
+      try {
+        handle(JSON.parse(line))
+      } catch {}
+    }
+  })
+  let stderr = ''
+  child.stderr.on('data', d => { stderr = (stderr + d).slice(-2000) })
+  const done = new Promise(resolve => {
+    child.on('close', code => {
+      if (code && code !== 130 && !child.killed) emit({ type: 'error', message: `claude exited with code ${code}. ${stderr.trim().split('\n').pop() || ''}` })
+      resolve()
+    })
+    child.on('error', err => {
+      emit({ type: 'error', message: 'Could not start claude: ' + err.message })
+      resolve()
+    })
+  })
+  return {
+    interrupt: async () => { child.kill('SIGINT') },
+    setMode: () => {},
+    done
+  }
+}
+
+export function sdkLoadError () {
+  return sdkError ? sdkError.message : null
+}

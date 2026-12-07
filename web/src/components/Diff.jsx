@@ -1,0 +1,46 @@
+// Unified diff with old and new line numbers. Added and removed lines carry + and - as well as colour.
+function parse (patch) {
+  const out = []
+  let file = ''
+  let a = 0
+  let b = 0
+  for (const line of String(patch || '').split('\n')) {
+    if (line.startsWith('Index:') || line.startsWith('====')) continue
+    if (line.startsWith('--- ')) continue
+    if (line.startsWith('+++ ')) { file = line.slice(4).split('\t')[0]; continue }
+    const h = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line)
+    if (h) {
+      a = +h[1]
+      b = +h[2]
+      out.push({ t: 'hunk', text: `Lines from ${b}` })
+      continue
+    }
+    if (line.startsWith('\\')) continue
+    if (line.startsWith('+')) out.push({ t: 'add', n1: '', n2: b++, text: line.slice(1) })
+    else if (line.startsWith('-')) out.push({ t: 'del', n1: a++, n2: '', text: line.slice(1) })
+    else if (line.startsWith(' ')) out.push({ t: 'ctx', n1: a++, n2: b++, text: line.slice(1) })
+  }
+  return { file, lines: out }
+}
+
+export function Diff ({ patch }) {
+  const { file, lines } = parse(patch)
+  if (!lines.length) return <p class="secondary">No changes to show.</p>
+  const adds = lines.filter(l => l.t === 'add').length
+  const dels = lines.filter(l => l.t === 'del').length
+  return (
+    <div class="diff" role="table" aria-label={`Changes to ${file}`}>
+      <div class="diff-file">{file} · {adds} added, {dels} removed</div>
+      {lines.map((l, i) => l.t === 'hunk'
+        ? <div key={i} class="diff-hunk">{l.text}</div>
+        : (
+          <div key={i} class={'diff-line' + (l.t === 'add' ? ' diff-add' : l.t === 'del' ? ' diff-del' : '')} role="row">
+            <span class="n">{l.n1}</span>
+            <span class="n">{l.n2}</span>
+            <span class="sign" aria-label={l.t === 'add' ? 'added' : l.t === 'del' ? 'removed' : undefined}>{l.t === 'add' ? '+' : l.t === 'del' ? '-' : ' '}</span>
+            <span class="t">{l.text || ' '}</span>
+          </div>
+          ))}
+    </div>
+  )
+}
