@@ -534,6 +534,10 @@ export function makeFolder (parent, name) {
   return call('make_folder', { parent, name })
 }
 
+export function renameFolder (p, name) {
+  return call('rename_folder', { path: p, name })
+}
+
 export function deleteFolder (p) {
   return call('delete_folder', { path: p })
 }

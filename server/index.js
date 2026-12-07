@@ -272,17 +272,34 @@ function isDir (p) {
   }
 }
 
-// Folders the app must never delete: anything outside the home folder or shared storage, the home
+function folderName (name) {
+  const n = String(name || '').trim()
+  if (!n || n === '.' || n === '..' || /[/\0]/.test(n) || n.length > 255) throw new Error('Pick a folder name without slashes.')
+  return n
+}
+
+// Checks the real location, so a link to a protected folder can't get around the checks.
+// The last part stays as given, so deleting or renaming a link changes only the link.
+function realFolderPath (p) {
+  const full = path.resolve(expandHome(String(p || '')))
+  try {
+    return path.join(fs.realpathSync(path.dirname(full)), path.basename(full))
+  } catch {
+    throw new Error('That folder is already gone.')
+  }
+}
+
+// Folders the app must never delete or rename: anything outside the home folder or shared storage, the home
 // folder itself, its hidden folders (Claude Code, config, caches), cc-gui itself, and folders with a running turn.
-function protectedFolder (full) {
+function protectedFolder (full, verb = 'delete') {
   const home = os.homedir()
   const under = (p, root) => p === root || p.startsWith(root + path.sep)
   const roots = [home, '/sdcard', '/storage/emulated/0', '/data/data/com.termux/files/home']
   const root = roots.find(r => under(full, r))
-  if (!root) return "cc-gui only deletes folders inside your home folder or the phone's storage."
-  if (full === root) return "cc-gui doesn't delete your home folder or the phone's storage."
+  if (!root) return `cc-gui only ${verb}s folders inside your home folder or the phone's storage.`
+  if (full === root) return `cc-gui doesn't ${verb} your home folder or the phone's storage.`
   const top = path.relative(root, full).split(path.sep)[0]
-  if (root === home && top.startsWith('.')) return 'Hidden folders in your home folder hold settings, so cc-gui does not delete them.'
+  if (root === home && top.startsWith('.')) return `Hidden folders in your home folder hold settings, so cc-gui does not ${verb} them.`
   // cc-gui's own folder, anything inside it, and any folder that contains it.
   if (under(ROOT, full) || under(full, ROOT)) return 'That folder holds cc-gui itself.'
   for (const r of runs.values()) if (under(r.cwd, full)) return 'Claude is working in that folder. Stop the turn first.'
@@ -337,8 +354,7 @@ const rpc = {
   },
   make_folder ({ parent, name } = {}) {
     const base = path.resolve(expandHome(String(parent || '~')))
-    const n = String(name || '').trim()
-    if (!n || n === '.' || n === '..' || /[/\0]/.test(n) || n.length > 255) throw new Error('Pick a folder name without slashes.')
+    const n = folderName(name)
     const full = path.join(base, n)
     try {
       fs.mkdirSync(full)
@@ -348,11 +364,23 @@ const rpc = {
     }
     return { path: full }
   },
+  rename_folder ({ path: p, name } = {}) {
+    const full = realFolderPath(p)
+    const why = protectedFolder(full, 'rename')
+    if (why) throw new Error(why)
+    const n = folderName(name)
+    const to = path.join(path.dirname(full), n)
+    if (to === full) return { path: full }
+    if (fs.existsSync(to)) throw new Error(`${n} already exists here.`)
+    try {
+      fs.renameSync(full, to)
+    } catch {
+      throw new Error(`Can't rename it to ${n}. Termux may not have access to this folder.`)
+    }
+    return { path: to }
+  },
   delete_folder ({ path: p } = {}) {
-    let full = path.resolve(expandHome(String(p || '')))
-    // Check the real location, so a link to a protected folder can't get around the checks.
-    // The last part stays as given, so deleting a link removes only the link.
-    try { full = path.join(fs.realpathSync(path.dirname(full)), path.basename(full)) } catch { throw new Error('That folder is already gone.') }
+    const full = realFolderPath(p)
     const why = protectedFolder(full)
     if (why) throw new Error(why)
     let st

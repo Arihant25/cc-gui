@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { call, makeFolder, deleteFolder } from '../store.js'
+import { call, makeFolder, renameFolder, deleteFolder } from '../store.js'
 import { Sheet } from './Sheet.jsx'
 import { Button } from './Button.jsx'
 import { Row } from './Row.jsx'
@@ -12,7 +12,7 @@ export function FolderPicker ({ start, onPick, onClose }) {
   const [dir, setDir] = useState(null)
   const [error, setError] = useState('')
   const [hidden, setHidden] = useState(false)
-  const [action, setAction] = useState(null) // 'new' | 'delete'
+  const [action, setAction] = useState(null) // 'new' | 'rename' | 'delete'
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
   const nameInput = useRef(null)
@@ -32,17 +32,23 @@ export function FolderPicker ({ start, onPick, onClose }) {
   }
 
   useEffect(() => { load(start || '~') }, [])
-  useEffect(() => { if (action === 'new' && nameInput.current) nameInput.current.focus() }, [action])
+  useEffect(() => { if ((action === 'new' || action === 'rename') && nameInput.current) nameInput.current.focus() }, [action])
 
-  const create = async e => {
+  const startAction = a => {
+    if (action === a) { setAction(null); return }
+    setName(a === 'rename' ? baseName(dir.path) : '')
+    setAction(a)
+  }
+
+  const submitName = async e => {
     e.preventDefault()
     if (!name.trim() || busy) return
     setBusy(true)
     setError('')
     try {
-      const made = await makeFolder(dir.path, name)
+      const done = action === 'rename' ? await renameFolder(dir.path, name) : await makeFolder(dir.path, name)
       setName('')
-      await load(made.path)
+      await load(done.path)
     } catch (err) {
       setError(err.message)
     }
@@ -84,14 +90,15 @@ export function FolderPicker ({ start, onPick, onClose }) {
       {error && <p class="msg-error" role="alert">{error}</p>}
       {dir && action !== 'delete' && (
         <div class="picker-actions">
-          <Button kind="quiet" small aria-expanded={action === 'new'} onClick={() => setAction(action === 'new' ? null : 'new')}>New folder</Button>
-          {dir.parent && <Button kind="quiet" small onClick={() => setAction('delete')}>Delete this folder</Button>}
+          <Button kind="quiet" small aria-expanded={action === 'new'} onClick={() => startAction('new')}>New folder</Button>
+          {dir.parent && <Button kind="quiet" small aria-expanded={action === 'rename'} onClick={() => startAction('rename')}>Rename</Button>}
+          {dir.parent && <Button kind="quiet" small onClick={() => setAction('delete')}>Delete</Button>}
         </div>
       )}
-      {action === 'new' && (
-        <form class="picker-new" onSubmit={create}>
-          <Field id="new-folder" label={`New folder in ${baseName(dir.path) || '/'}`} inputRef={nameInput} value={name} onInput={e => setName(e.currentTarget.value)} autocapitalize="off" autocomplete="off" spellcheck={false} />
-          <Button kind="primary" small type="submit" disabled={!name.trim() || busy}>Create</Button>
+      {(action === 'new' || action === 'rename') && (
+        <form class="picker-new" onSubmit={submitName}>
+          <Field id="folder-name" label={action === 'rename' ? `New name for ${baseName(dir.path)}` : `New folder in ${baseName(dir.path) || '/'}`} inputRef={nameInput} value={name} onInput={e => setName(e.currentTarget.value)} autocapitalize="off" autocomplete="off" spellcheck={false} />
+          <Button kind="primary" small type="submit" disabled={!name.trim() || busy}>{action === 'rename' ? 'Rename' : 'Create'}</Button>
         </form>
       )}
       <ul class="list">
