@@ -220,7 +220,7 @@ cp /data/data/com.termux/files/usr/var/lib/proot-distro/installed-rootfs/debian/
           <div><dt>The app can't reach the server</dt><dd>Start the server again as in step 8, then tap Retry.</dd></div>
           <div><dt>The app says the server refused it</dt><dd>Open the link that <code>start.sh</code> prints. The token lives in <code>~/.config/cc-gui/token</code> inside Debian. Delete that file and restart the server to make a new one.</dd></div>
           <div><dt>The server does not start</dt><dd>Read its output in plain Termux with <code>tmux attach -t cc-gui</code>. Press Ctrl+B, then D, to leave it running.</dd></div>
-          <div><dt>Screen says adb is not connected</dt><dd>adb stays connected until the phone restarts. After a restart, turn on Wireless debugging and run <code>adb connect 127.0.0.1:&lt;port&gt;</code> in Debian with the current port.</dd></div>
+          <div><dt>Screen says adb is not connected</dt><dd>The connect port changes when Wireless debugging restarts, for example after a reboot. Turn Wireless debugging on, then run <code>adb connect 127.0.0.1:&lt;port&gt;</code> in Debian with the port it shows now.</dd></div>
         </dl>
         <div class="actions">
           <a class="btn btn-primary" href="https://github.com/Arihant25/cc-gui#troubleshooting">All troubleshooting</a>

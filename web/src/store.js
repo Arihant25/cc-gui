@@ -264,11 +264,19 @@ async function onWelcome (msg) {
   call('config_get').then(c => set({ snippets: c.snippets || [] }), () => {})
   const chat = state.chat
   const fresh = state.lastSeq === 0 || msg.gap
+  const restarted = bootId !== null && msg.bootId !== bootId
   bootId = msg.bootId
-  const active = msg.runs.find(r => r.chatId === chat.chatId)
+  const active = findRun(msg.runs, chat)
+  if (active && active.chatId !== chat.chatId) setChat({ chatId: active.chatId })
   if (!active && chat.running) {
-    // The server has no turn for this chat, for example because it restarted mid-turn.
-    setChat(c => ({ running: false, runId: null, step: '', items: [...c.items, { kind: 'error', text: 'This turn stopped because the server restarted. Send the prompt again.' }] }))
+    if (restarted) {
+      // The server has no turn for this chat because it restarted mid-turn.
+      setChat(c => ({ running: false, runId: null, step: '', items: [...c.items, { kind: 'error', text: 'This turn stopped because the server restarted. Send the prompt again.' }] }))
+    } else if (msg.gap) {
+      // The turn ended while the app was away for too long to replay it. The history has the reply.
+      setChat({ running: false, runId: null, step: '' })
+    }
+    // Otherwise the replayed events include the end of the turn.
   }
   if (fresh) {
     state.lastSeq = msg.seq
@@ -281,6 +289,11 @@ async function onWelcome (msg) {
     }
   }
   set({ pending: msg.pending.filter(p => p.chatId === state.chat.chatId) })
+}
+
+// The run for this chat: same chat, or the same Claude Code session opened from another chat.
+function findRun (runs, chat) {
+  return runs.find(r => r.chatId === chat.chatId) || (chat.sessionId ? runs.find(r => r.sessionId === chat.sessionId) : null)
 }
 
 async function loadHistory (sessionId, cutAtPrompt) {
@@ -416,7 +429,18 @@ export function newChat () {
 export function openSession (s) {
   set({ chat: { ...emptyChat(s.cwd), chatId: s.id, sessionId: s.id }, pending: [], screen: 'chat' })
   saveChatRef()
-  loadHistory(s.id, null)
+  call('runs').then(async r => {
+    const active = findRun(r.runs, state.chat)
+    await loadHistory(s.id, active ? active.text : null)
+    if (!active || state.chat.sessionId !== s.id) return
+    // This session is running in another chat: follow that turn here.
+    setChat({ chatId: active.chatId, runId: active.runId, running: true, startedAt: active.startedAt, step: active.step })
+    saveChatRef()
+    set({ pending: r.pending.filter(p => p.chatId === active.chatId) })
+    replaying = true
+    send({ type: 'replay', runId: active.runId })
+    setTimeout(() => { replaying = false }, 1500)
+  }, () => loadHistory(s.id, null))
 }
 
 export function sendPrompt (text) {

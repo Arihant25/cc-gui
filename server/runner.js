@@ -33,12 +33,18 @@ export function safeMode (mode) {
 }
 
 // Unified diff for an edit tool call, read against the file as it is now.
+const MAX_PATCH_INPUT = 400 * 1024
+const HARD_STOP_MS = 10000
+
 export function editPatch (tool, input, cwd) {
   try {
     if (!input || typeof input.file_path !== 'string') return null
     const file = path.resolve(cwd || '/', input.file_path)
     let before = ''
     try {
+      const st = fs.statSync(file)
+      // Skip the diff for huge or special files instead of reading them into memory.
+      if (!st.isFile() || st.size > MAX_PATCH_INPUT) return null
       before = fs.readFileSync(file, 'utf8')
     } catch {}
     let after
@@ -172,6 +178,10 @@ function startSdkTurn ({ prompt, cwd, sessionId, mode, model }, handle, emit, as
   })()
   return {
     interrupt: async () => {
+      // If the turn has not ended shortly after the interrupt, for example because a tool hangs,
+      // abort it so the chat does not stay on Stopping forever.
+      const hard = setTimeout(() => abort.abort(), HARD_STOP_MS)
+      done.finally(() => clearTimeout(hard))
       try {
         await q.interrupt()
       } catch {
@@ -216,7 +226,11 @@ function startCliTurn ({ prompt, cwd, sessionId, mode, model }, handle, emit) {
     })
   })
   return {
-    interrupt: async () => { child.kill('SIGINT') },
+    interrupt: async () => {
+      child.kill('SIGINT')
+      const hard = setTimeout(() => { if (child.exitCode === null) child.kill('SIGKILL') }, HARD_STOP_MS)
+      done.finally(() => clearTimeout(hard))
+    },
     setMode: () => {},
     done
   }

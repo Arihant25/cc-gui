@@ -200,7 +200,7 @@ The server binds to 127.0.0.1 only and hosts the built app from `web/dist`. Ever
 
 ## Security
 
-The server listens on 127.0.0.1 only. Sockets must carry the token from `~/.config/cc-gui/token` and come from the origin `http://127.0.0.1:8787`. The token and prompts are never written to log files. Raw HTML in replies is shown as text, and the page has a strict content security policy. Uploaded images stay in `.cc-gui/uploads/` in the project, with a `.gitignore` that keeps them out of git.
+The server listens on 127.0.0.1 only. Sockets must carry the token from `~/.config/cc-gui/token` and come from the app's own origin, `http://127.0.0.1` with the configured port (8787 unless you changed it). Open the app through `127.0.0.1`, not `localhost`, or the server refuses it. The token and prompts are never written to logs. Raw HTML in replies is shown as text, and the page has a strict content security policy. Uploaded images stay in `.cc-gui/uploads/` in the project, with a `.gitignore` that keeps them out of git.
 
 To report a security problem, open a private advisory on the repository's Security tab.
 

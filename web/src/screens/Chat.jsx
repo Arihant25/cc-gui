@@ -44,13 +44,14 @@ export function Chat () {
       <ConnBanner />
       {s.phone.open && <ScreenView />}
       <main class="scroll" ref={scroller} onScroll={onScroll}>
-        <div class="chat" aria-live="polite">
+        <div class="chat">
           {c.loading && <p class="secondary">Loading the session.</p>}
           {!c.loading && c.items.length === 0 && (
             <p class="empty">Send a prompt to start. Claude works in {homeShort(c.cwd)}.</p>
           )}
-          {c.items.map((item, i) => <Item key={i} item={item} cwd={c.cwd} onOpen={() => setOpenTool(item)} />)}
+          {c.items.map((item, i) => <Item key={i} item={item} cwd={c.cwd} reply={item.kind === 'meta' ? turnText(c.items, i) : ''} onOpen={() => setOpenTool(item)} />)}
         </div>
+        <p class="sr-only" role="status">{!c.running && c.items.length > 0 && c.items[c.items.length - 1].kind === 'meta' ? 'Claude finished.' : ''}</p>
       </main>
       <Toast />
       <Composer chat={c} mode={s.mode} model={s.model} onMode={() => setSheet('mode')} attachments={s.attachments} snippets={s.snippets} draftVersion={s.draftVersion} />
@@ -62,7 +63,19 @@ export function Chat () {
   )
 }
 
-function Item ({ item, cwd, onOpen }) {
+// The text Claude wrote in the turn that ends at index end, for the Copy button on its meta line.
+function turnText (items, end) {
+  const parts = []
+  for (let i = end - 1; i >= 0 && items[i].kind !== 'user'; i--) if (items[i].kind === 'text') parts.unshift(items[i].text)
+  return parts.join('\n\n')
+}
+
+async function copyReply (text) {
+  if (await copyText(text)) toast('Copied')
+  else toast('Copy failed', 'failed')
+}
+
+function Item ({ item, cwd, reply, onOpen }) {
   switch (item.kind) {
     case 'user':
       return (
@@ -83,7 +96,12 @@ function Item ({ item, cwd, onOpen }) {
       )
     }
     case 'meta':
-      return <div class={'turn-meta' + (item.isError ? ' st-failed' : '')}>{item.isError ? 'Turn failed · ' : ''}{item.text}</div>
+      return (
+        <div class={'turn-meta' + (item.isError ? ' st-failed' : '')}>
+          <span>{item.isError ? 'Turn failed · ' : ''}{item.text}</span>
+          {reply && <button type="button" class="copy-turn" onClick={() => copyReply(reply)} aria-label="Copy Claude's reply">Copy</button>}
+        </div>
+      )
     case 'note':
       return <div class="turn-meta">{item.text}</div>
     case 'error':
@@ -97,8 +115,19 @@ function Reply ({ text }) {
   const timer = useRef(null)
   const origin = useRef(null)
   const [held, setHeld] = useState(false)
+  // After a long press copies the reply, the reply allows text selection, so a second hold
+  // can select part of it. Tapping anywhere else turns this off again.
+  const [selectable, setSelectable] = useState(false)
+  const box = useRef(null)
+  useEffect(() => {
+    if (!selectable) return
+    const off = e => { if (box.current && !box.current.contains(e.target)) setSelectable(false) }
+    document.addEventListener('pointerdown', off)
+    return () => document.removeEventListener('pointerdown', off)
+  }, [selectable])
   const cancel = () => { clearTimeout(timer.current); origin.current = null; setHeld(false) }
   const start = e => {
+    if (selectable) return
     if (e.pointerType === 'mouse' && e.button !== 0) return
     if (e.target.closest('a, button')) return
     origin.current = { x: e.clientX, y: e.clientY }
@@ -107,8 +136,10 @@ function Reply ({ text }) {
       origin.current = null
       setHeld(true)
       if (navigator.vibrate) navigator.vibrate(20)
-      if (await copyText(text)) toast('Copied')
-      else toast('Copy failed', 'failed')
+      if (await copyText(text)) {
+        toast('Copied. Hold again to select part of it.')
+        setSelectable(true)
+      } else toast('Copy failed', 'failed')
       setTimeout(() => setHeld(false), 150)
     }, 500)
   }
@@ -118,13 +149,14 @@ function Reply ({ text }) {
   }
   return (
     <div
-      class={'msg-reply' + (held ? ' held' : '')}
+      ref={box}
+      class={'msg-reply' + (held ? ' held' : '') + (selectable ? ' selectable' : '')}
       onPointerDown={start}
       onPointerMove={move}
       onPointerUp={() => { clearTimeout(timer.current); origin.current = null }}
       onPointerLeave={cancel}
       onPointerCancel={cancel}
-      onContextMenu={e => { if (e.pointerType !== 'mouse' && !e.target.closest('a')) e.preventDefault() }}
+      onContextMenu={e => { if (!selectable && e.pointerType !== 'mouse' && !e.target.closest('a')) e.preventDefault() }}
     >
       <Markdown text={text} />
     </div>
@@ -208,7 +240,7 @@ function Composer ({ chat, mode, onMode, attachments, snippets, draftVersion }) 
       <Limits />
       {chat.running && (
         <div class="status-line" role="status">
-          <span class={waiting ? 'st-waiting' : ''}>{chat.step || 'Working'}</span> · {clock(now - chat.startedAt)}
+          <span class={waiting ? 'st-waiting' : ''}>{chat.step || 'Working'}</span><span aria-hidden="true"> · {clock(now - chat.startedAt)}</span>
         </div>
       )}
       {snippets.length > 0 && (
@@ -309,7 +341,7 @@ function PermissionSheet ({ req, count, cwd }) {
       footer={
         <>
           <Button kind="primary" block onClick={() => answerPermission(req.requestId, 'once')}>{isPlan ? 'Approve plan' : 'Allow once'}</Button>
-          {!isPlan && <Button kind="plain" block onClick={() => answerPermission(req.requestId, 'session')}>Allow for this session</Button>}
+          {!isPlan && <Button kind="plain" block onClick={() => answerPermission(req.requestId, 'session')}>{req.kind === 'command' ? 'Allow this exact command for this session' : req.kind === 'edit' ? 'Allow all edits for this session' : 'Allow this tool for this session'}</Button>}
           <Button kind="danger" block onClick={() => answerPermission(req.requestId, 'deny', note)}>{isPlan ? 'Keep planning' : 'Deny'}</Button>
         </>
       }

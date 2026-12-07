@@ -18,7 +18,13 @@ if [ -n "$PREFIX" ] && [ -d "$PREFIX/var/lib/proot-distro" ] && [ ! -f /etc/debi
   if tmux has-session -t cc-gui 2>/dev/null; then
     echo "cc-gui is already running. Restart it with: tmux kill-session -t cc-gui, then run this script again."
   else
-    tmux new-session -d -s cc-gui "proot-distro login debian --shared-tmp -- bash -lc 'cd /root/cc-gui && IS_SANDBOX=1 node server/index.js'"
+    # This script lives inside Debian's files. Turn its Termux path into the path Debian sees.
+    ROOTFS="$PREFIX/var/lib/proot-distro/installed-rootfs/debian"
+    case "$DIR" in
+      "$ROOTFS"/*) INNER="${DIR#"$ROOTFS"}" ;;
+      *) INNER=/root/cc-gui ;;
+    esac
+    tmux new-session -d -s cc-gui "proot-distro login debian --shared-tmp -- bash -lc 'cd \"$INNER\" && { [ -d web/dist ] || npm run build; } && IS_SANDBOX=1 node server/index.js'"
   fi
   TOKEN_FILE="$PREFIX/var/lib/proot-distro/installed-rootfs/debian/root/.config/cc-gui/token"
 else
@@ -33,15 +39,21 @@ else
   TOKEN_FILE="$HOME/.config/cc-gui/token"
 fi
 
-for _ in $(seq 1 40); do
-  [ -s "$TOKEN_FILE" ] && break
-  sleep 0.5
-done
 PORT=8787
 CONF="$(dirname "$TOKEN_FILE")/config.json"
 if [ -f "$CONF" ]; then
   P=$(grep -o '"port": *[0-9]*' "$CONF" | grep -o '[0-9]*$' || true)
   [ -n "$P" ] && PORT=$P
+fi
+# Wait until the server answers, not only until a token exists: the token file survives restarts.
+UP=0
+for _ in $(seq 1 240); do
+  if curl -s -m 1 "http://127.0.0.1:$PORT/api/ping" 2>/dev/null | grep -q ok; then UP=1; break; fi
+  sleep 0.5
+done
+if [ "$UP" != 1 ]; then
+  echo "The server did not start. Check its output with: tmux attach -t cc-gui"
+  exit 1
 fi
 if [ -s "$TOKEN_FILE" ]; then
   echo "Open this link in Chrome:"

@@ -6,8 +6,9 @@ export function Sheet ({ title, onClose, children, footer, meta }) {
   const ref = useRef(null)
   useEffect(() => {
     const prev = document.activeElement
-    const first = ref.current && ref.current.querySelector('button, textarea, input')
-    if (first) first.focus({ preventScroll: true })
+    // Focus the title, not a button, so a stray Enter or Space cannot approve anything.
+    const head = ref.current && ref.current.querySelector('.sheet-head h2')
+    if (head) head.focus({ preventScroll: true })
     const onKey = e => { if (e.key === 'Escape' && onClose) onClose() }
     document.addEventListener('keydown', onKey)
     return () => {
@@ -20,7 +21,7 @@ export function Sheet ({ title, onClose, children, footer, meta }) {
       <section class="sheet" role="dialog" aria-modal="true" aria-label={title} ref={ref}>
         <div class="sheet-head">
           <div class="row-main">
-            <h2>{title}</h2>
+            <h2 tabindex="-1">{title}</h2>
             {meta && <span class="meta">{meta}</span>}
           </div>
           {onClose && <Button kind="quiet" onClick={onClose}>Close</Button>}

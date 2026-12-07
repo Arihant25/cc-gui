@@ -19,6 +19,8 @@ const HOST = '127.0.0.1'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DIST = path.join(ROOT, 'web', 'dist')
 const MAX_EVENTS = 2000
+// The log is also capped by size, because edit events can carry large diffs.
+const MAX_LOG_BYTES = 24 * 1024 * 1024
 // Changes on every start, so the app can tell that the server restarted and its seq numbers began again.
 const BOOT_ID = crypto.randomUUID()
 
@@ -32,7 +34,14 @@ await loadSdk()
 // ---- Event log. Every event gets a rising seq so a client can ask for what it missed.
 let seq = 0
 const log = []
+const eventSize = new WeakMap()
+let logBytes = 0
 const clients = new Set()
+
+function anyVisible () {
+  for (const ws of clients) if (ws.visible && ws.readyState === 1) return true
+  return false
+}
 
 function broadcast (msg) {
   const data = JSON.stringify(msg)
@@ -47,6 +56,8 @@ const adb = createAdb({
   onFrame: (png, viewers, took) => {
     for (const ws of viewers) {
       if (ws.readyState !== 1) continue
+      // A viewer that is not keeping up skips frames instead of piling them up in memory.
+      if (ws.bufferedAmount > 2 * 1024 * 1024) continue
       ws.send(JSON.stringify({ type: 'frame_meta', took, at: Date.now() }))
       ws.send(png, { binary: true })
     }
@@ -56,17 +67,18 @@ const adb = createAdb({
 
 const system = createSystem({
   shell: cmd => adb.shell(cmd),
-  active: () => clients.size > 0,
+  active: () => anyVisible(),
   onChange: st => broadcast({ type: 'system', system: st })
 })
 
 // Phone notifications for when the app cannot show its own. A connected app shows them through its
-// service worker, so the server only posts one when no app is connected. It uses Termux:API when it
+// service worker, so the server only posts one when no app is visible. A page Chrome has frozen in
+// the background keeps its socket for a while but cannot show anything. It uses Termux:API when it
 // is installed, and Android's own notification command over adb otherwise.
 let hasTermuxNotify = false
 execFile('sh', ['-c', 'command -v termux-notification'], (err, out) => { hasTermuxNotify = !err && !!String(out).trim() })
 function phoneNotify (title, body) {
-  if (clients.size > 0) return
+  if (anyVisible()) return
   const text = String(body || '').slice(0, 200)
   if (hasTermuxNotify) {
     execFile('termux-notification', ['--id', 'cc-gui', '--title', title, '--content', text], () => {})
@@ -82,8 +94,11 @@ function phoneNotify (title, body) {
 function record (ev) {
   ev.seq = ++seq
   ev.ts = Date.now()
+  const size = JSON.stringify(ev).length
+  eventSize.set(ev, size)
   log.push(ev)
-  if (log.length > MAX_EVENTS) log.shift()
+  logBytes += size
+  while (log.length > 1 && (log.length > MAX_EVENTS || logBytes > MAX_LOG_BYTES)) logBytes -= eventSize.get(log.shift()) || 0
   broadcast(ev)
   return ev
 }
@@ -95,8 +110,8 @@ const sessionAllows = new Map() // chatId -> Set of allow keys
 
 function allowKey (tool, input) {
   if (tool === 'Bash') {
-    const cmd = String((input && input.command) || '').trim()
-    return 'Bash:' + (cmd.split(/\s+/)[0] || '')
+    // The whole command, so allowing `git status` does not also allow `git push --force`.
+    return 'Bash:' + String((input && input.command) || '').trim()
   }
   return tool
 }
@@ -214,6 +229,7 @@ function startRun (msg) {
   if (!text) return { error: 'The prompt is empty.' }
   for (const r of runs.values()) {
     if (r.chatId === msg.chatId) return { error: 'This chat is already running. Tap Stop first.' }
+    if (msg.sessionId && r.sessionId === msg.sessionId) return { error: 'This session is already running in another chat. Open it from Sessions, or wait for it to finish.' }
   }
   const run = {
     id: crypto.randomUUID(),
@@ -300,6 +316,9 @@ const rpc = {
       .slice(0, 500)
     const parent = path.dirname(full)
     return { path: full, parent: parent === full ? null : parent, folders }
+  },
+  runs () {
+    return { runs: [...runs.values()].map(runSummary), pending: [...pending.values()].map(p => p.event) }
   },
   check_folder ({ path: p }) {
     const full = path.resolve(expandHome(String(p || '')))
@@ -444,7 +463,14 @@ function serveStatic (req, res) {
     res.end('{"ok":true}')
     return
   }
-  let rel = decodeURIComponent(url.pathname)
+  let rel
+  try {
+    rel = decodeURIComponent(url.pathname)
+  } catch {
+    res.writeHead(400)
+    res.end()
+    return
+  }
   if (rel.endsWith('/')) rel += 'index.html'
   let file = path.join(DIST, path.normalize(rel))
   if (!file.startsWith(DIST + path.sep)) {
@@ -452,6 +478,7 @@ function serveStatic (req, res) {
     res.end()
     return
   }
+  if (rel.includes('\0')) { res.writeHead(400); res.end(); return }
   if (!fs.existsSync(file) || !fs.statSync(file).isFile()) file = path.join(DIST, 'index.html')
   if (!fs.existsSync(file)) {
     res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' })
@@ -472,7 +499,9 @@ function serveStatic (req, res) {
     return
   }
   res.writeHead(200, headers)
-  fs.createReadStream(file).pipe(res)
+  const stream = fs.createReadStream(file)
+  stream.on('error', () => res.destroy())
+  stream.pipe(res)
 }
 
 const server = http.createServer((req, res) => {
@@ -481,13 +510,23 @@ const server = http.createServer((req, res) => {
     res.end()
     return
   }
-  serveStatic(req, res)
+  try {
+    serveStatic(req, res)
+  } catch {
+    if (!res.headersSent) res.writeHead(400)
+    res.end()
+  }
 })
 
 const wss = new WebSocketServer({ noServer: true, maxPayload: 20 * 1024 * 1024 })
 
 server.on('upgrade', (req, socket, head) => {
-  const reason = checkUpgrade(req, token, PORT)
+  let reason
+  try {
+    reason = checkUpgrade(req, token, PORT)
+  } catch {
+    reason = 'bad request'
+  }
   if (reason) {
     socket.write('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n')
     socket.destroy()
@@ -515,7 +554,8 @@ setInterval(() => {
 }, 20000).unref()
 
 server.listen(PORT, HOST, () => {
-  console.log(`cc-gui is running. Open this link in Chrome:\n${ORIGIN}/#t=${token}`)
+  // The token is not printed here. start.sh prints the link from the token file.
+  console.log(`cc-gui is running on ${ORIGIN}. The link with the token is printed by scripts/start.sh, and the token is in ~/.config/cc-gui/token.`)
   if (usingFallback()) console.log('Running in fallback mode with claude -p. Approvals in the app are off.')
 })
 

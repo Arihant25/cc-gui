@@ -18,6 +18,10 @@ export function FolderPicker ({ start, onPick, onClose }) {
       setDir(await call('folders', { path: p, hidden: h }))
     } catch (e) {
       setError(e.message)
+      // With nothing loaded there is no way to move, so fall back to the home folder.
+      if (!dir && p !== '~') {
+        try { setDir(await call('folders', { path: '~', hidden: h })) } catch {}
+      }
     }
   }
 

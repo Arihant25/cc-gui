@@ -50,7 +50,7 @@ The server sends text_delta, tool_use, tool_result, permission_request, result (
 4. Project picker. It lists folders under the roots in config.json (default ~/projects), with a text field to type any other path. Long paths are shortened in the middle, never cut at the end.
 5. Chat screen. Assistant text streams in as Markdown. Code blocks show the language name and a Copy button. Tool calls show as one-line rows, for example Read src/app.ts or Ran npm test · exit 0. Tapping a row opens its input and output.
 6. While Claude works, the Send button becomes Stop, which sends interrupt. A status line above the input names the current step and the elapsed time, for example Running Bash · 0:42.
-7. Reconnect. The server keeps the last 2,000 events of a running turn. When the socket drops, the app reconnects with its last seq and replays what it missed.
+7. Reconnect. The server keeps the last 2,000 events across turns, capped at 24 MB. When the socket drops, the app reconnects with its last seq and replays what it missed.
 
 Checks: send "list the files here" and see streamed text plus a tool row. Lock the phone for one minute during a long task, unlock it, and see the full output with nothing missing. Open the app without the token and get refused.
 

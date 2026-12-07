@@ -45,6 +45,7 @@ export function readFile (cwd, rel) {
   const { base, full } = inside(cwd, rel)
   const stat = fs.statSync(full)
   if (stat.isDirectory()) throw new Error('That is a folder.')
+  if (!stat.isFile()) throw new Error('That is not a regular file, so it cannot be shown.')
   const fd = fs.openSync(full, 'r')
   try {
     const buf = Buffer.alloc(Math.min(stat.size, MAX_FILE))
