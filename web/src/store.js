@@ -390,7 +390,7 @@ function applyEvent (ev) {
       return
     case 'tool_result': {
       const idx = items.findIndex(i => i.kind === 'tool' && i.id === ev.id)
-      if (idx >= 0) items[idx] = { ...items[idx], result: ev.content, isError: ev.isError, status: ev.isError ? 'failed' : 'done' }
+      if (idx >= 0) items[idx] = { ...items[idx], result: ev.content, isError: ev.isError, image: !!ev.image, status: ev.isError ? 'failed' : 'done' }
       setChat({ items })
       return
     }
@@ -623,6 +623,20 @@ export function imageUrl (cwd, rel) {
   const key = cwd + '\0' + rel
   if (!images.has(key)) {
     const p = call('image', { cwd, path: rel }).then(r => {
+      const bytes = Uint8Array.from(atob(r.data), ch => ch.charCodeAt(0))
+      return URL.createObjectURL(new Blob([bytes], { type: r.type }))
+    })
+    p.catch(() => images.delete(key))
+    images.set(key, p)
+  }
+  return images.get(key)
+}
+
+// An image a tool gave Claude, such as a screenshot it read, by tool use id.
+export function toolImageUrl (sessionId, id) {
+  const key = 'tool\0' + id
+  if (!images.has(key)) {
+    const p = call('tool_image', { sessionId, id }).then(r => {
       const bytes = Uint8Array.from(atob(r.data), ch => ch.charCodeAt(0))
       return URL.createObjectURL(new Blob([bytes], { type: r.type }))
     })

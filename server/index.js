@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
+import { getToolImage } from './toolimages.js'
 import { WebSocketServer } from 'ws'
 import { loadConfig, saveConfig, expandHome, loadCosts, addCost } from './config.js'
 import { loadOrCreateToken, checkUpgrade, allowedOrigin } from './auth.js'
@@ -403,6 +404,9 @@ const rpc = {
     else throw new Error('That is not a folder.')
     const parent = path.dirname(full)
     return { path: full, parent }
+  },
+  tool_image ({ sessionId, id }) {
+    return getToolImage(sessionId, id)
   },
   image ({ cwd, path: rel }) {
     return readImage(expandHome(String(cwd || '')), String(rel || ''))

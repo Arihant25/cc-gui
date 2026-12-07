@@ -186,6 +186,7 @@ export function sessionHistory (sessionId, maxItems = 400) {
           const tool = tools.get(b.tool_use_id)
           if (tool) {
             tool.result = clip(resultText(b.content))
+            if (Array.isArray(b.content) && b.content.some(x => x && x.type === 'image')) tool.image = true
             const patch = savedPatch(l.toolUseResult, tool.input)
             if (patch) tool.patch = patch
             tool.isError = !!b.is_error

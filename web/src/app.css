@@ -524,3 +524,10 @@ textarea.input { resize: none; line-height: var(--lh-body); }
   .composer .img-thumb img, .composer .img-thumb .img-missing { height: 48px; }
   .screen-pane:not(.full) { flex-basis: 40%; }
 }
+
+/* An image a tool gave Claude, under the tool row. Tap for full size. */
+.tool-image {
+  align-self: flex-start; display: block; padding: 0; border: var(--line) solid var(--hairline);
+  background: var(--surface-3); border-radius: var(--r-control); overflow: hidden; cursor: zoom-in;
+}
+.tool-image img, .tool-image .img-missing { display: block; max-width: min(100%, 280px); max-height: 320px; width: auto; height: auto; min-width: 80px; min-height: 80px; object-fit: contain; }

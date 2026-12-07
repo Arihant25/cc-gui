@@ -7,6 +7,7 @@ import path from 'node:path'
 import { createTwoFilesPatch } from 'diff'
 import { clip } from './sessions.js'
 import { beforeCommand, afterCommand, savePatch } from './gitsnap.js'
+import { imagesIn, saveToolImage } from './toolimages.js'
 
 const LOCAL_CLAUDE = path.join(os.homedir(), '.local', 'bin', 'claude')
 const MODES = new Set(['bypassPermissions', 'default', 'acceptEdits', 'plan'])
@@ -123,7 +124,10 @@ function makeNormaliser (emit, cwd) {
         if (b.type !== 'tool_result') continue
         let text = b.content
         if (Array.isArray(text)) text = text.map(x => (x.type === 'text' ? x.text : '[image]')).join('\n')
-        emit({ type: 'tool_result', id: b.tool_use_id, content: clip(String(text ?? '')), isError: !!b.is_error })
+        // An image the tool gave Claude, such as a screenshot it read, is kept to show in the chat.
+        const [img] = imagesIn(b.content)
+        if (img) saveToolImage(b.tool_use_id, img)
+        emit({ type: 'tool_result', id: b.tool_use_id, content: clip(String(text ?? '')), isError: !!b.is_error, image: !!img })
       }
       return
     }

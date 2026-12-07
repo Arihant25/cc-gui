@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { useStore, go, newChat, sendPrompt, interrupt, answerPermission, setMode, setModel, setDraft, state, attachImage, removeAttachment, setScreen, insertIntoDraft, imageUrl, sendNextQueued, sendQueuedNow, removeQueued, editQueued } from '../store.js'
+import { useStore, go, newChat, sendPrompt, interrupt, answerPermission, setMode, setModel, setDraft, state, attachImage, removeAttachment, setScreen, insertIntoDraft, imageUrl, toolImageUrl, sendNextQueued, sendQueuedNow, removeQueued, editQueued } from '../store.js'
 import { Limits } from '../components/Limits.jsx'
 import { ScreenView } from '../components/ScreenView.jsx'
 import { Header } from '../components/Header.jsx'
@@ -50,7 +50,7 @@ export function Chat () {
           {!c.loading && c.items.length === 0 && (
             <p class="empty">Send a prompt to start. Claude works in {homeShort(c.cwd)}.</p>
           )}
-          {c.items.map((item, i) => <Item key={i} item={item} cwd={c.cwd} reply={item.kind === 'meta' ? turnText(c.items, i) : ''} onOpen={() => setOpenTool(item)} />)}
+          {c.items.map((item, i) => <Item key={i} item={item} cwd={c.cwd} sessionId={c.sessionId} reply={item.kind === 'meta' ? turnText(c.items, i) : ''} onOpen={() => setOpenTool(item)} />)}
         </div>
         <p class="sr-only" role="status">{!c.running && c.items.length > 0 && c.items[c.items.length - 1].kind === 'meta' ? 'Claude finished.' : ''}</p>
       </main>
@@ -76,7 +76,7 @@ async function copyReply (text) {
   else toast('Copy failed', 'failed')
 }
 
-function Item ({ item, cwd, reply, onOpen }) {
+function Item ({ item, cwd, sessionId, reply, onOpen }) {
   switch (item.kind) {
     case 'user':
       return (
@@ -96,6 +96,15 @@ function Item ({ item, cwd, reply, onOpen }) {
           <span key={word} class={'tool-status st-' + word}>{word}</span>
         </button>
       )
+      // An image Claude looked at, such as a screenshot it read, shows under the row.
+      if (item.image && item.status !== 'failed') {
+        return (
+          <div class="tool-edit">
+            {row}
+            <ToolImage sessionId={sessionId} id={item.id} name={toolLabel(item, cwd)} />
+          </div>
+        )
+      }
       // File edits show their diff right in the chat. A long one shows its start and opens in full.
       // A failed edit changed nothing, but a failed command may still have changed files.
       if (!item.patch || (item.status === 'failed' && item.name !== 'Bash')) return row
@@ -139,6 +148,31 @@ function ImageStrip ({ cwd, paths, onRemove }) {
       {big && (
         <button type="button" class="img-full" onClick={() => setBig(null)} aria-label="Close image">
           <Img cwd={cwd} path={big} />
+        </button>
+      )}
+    </>
+  )
+}
+
+// The image a tool gave Claude. Tap it to see it full size.
+function ToolImage ({ sessionId, id, name }) {
+  const [src, setSrc] = useState('')
+  const [failed, setFailed] = useState(false)
+  const [big, setBig] = useState(false)
+  useEffect(() => {
+    let live = true
+    toolImageUrl(sessionId, id).then(u => { if (live) setSrc(u) }, () => { if (live) setFailed(true) })
+    return () => { live = false }
+  }, [sessionId, id])
+  if (failed) return null
+  return (
+    <>
+      <button type="button" class="tool-image" onClick={() => setBig(true)} aria-label={`Show the image from ${name} full size`}>
+        {src ? <img src={src} alt="" /> : <span class="img-missing" />}
+      </button>
+      {big && (
+        <button type="button" class="img-full" onClick={() => setBig(false)} aria-label="Close image">
+          <img src={src} alt="" />
         </button>
       )}
     </>
