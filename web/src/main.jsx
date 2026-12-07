@@ -1,6 +1,7 @@
 import { render } from 'preact'
 import './tokens.css'
 import './app.css'
+import './motion.css'
 import { App } from './app.jsx'
 import { applyTheme } from './theme.js'
 import { takeTokenFromUrl, connect, notifier, takeShare } from './store.js'

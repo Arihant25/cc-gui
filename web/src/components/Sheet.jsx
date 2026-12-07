@@ -1,9 +1,18 @@
-import { useEffect, useRef } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import { Button } from './Button.jsx'
 
 // Bottom sheet. Pass onClose to allow closing with the backdrop, Escape and the Close button.
-export function Sheet ({ title, onClose, children, footer, meta }) {
+export function Sheet ({ title, onClose: close, children, footer, meta }) {
   const ref = useRef(null)
+  const [closing, setClosing] = useState(false)
+  // Slide down first, then let the parent remove the sheet. With reduced motion there is no
+  // animation, so close at once.
+  const onClose = close && (() => {
+    if (closing) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { close(); return }
+    setClosing(true)
+    setTimeout(close, 200)
+  })
   useEffect(() => {
     const prev = document.activeElement
     // Focus the title, not a button, so a stray Enter or Space cannot approve anything.
@@ -17,7 +26,7 @@ export function Sheet ({ title, onClose, children, footer, meta }) {
     }
   }, [])
   return (
-    <div class="scrim" onClick={e => { if (e.target === e.currentTarget && onClose) onClose() }}>
+    <div class={'scrim' + (closing ? ' closing' : '')} onClick={e => { if (e.target === e.currentTarget && onClose) onClose() }}>
       <section class="sheet" role="dialog" aria-modal="true" aria-label={title} ref={ref}>
         <div class="sheet-head">
           <div class="row-main">

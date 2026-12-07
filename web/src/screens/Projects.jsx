@@ -23,7 +23,7 @@ function Running ({ runs }) {
         {runs.map(r => {
           const prompt = splitAttached(r.text || '').text.trim()
           return (
-            <li key={r.runId}>
+            <li key={r.runId} class="running-row">
               <Row
                 title={baseName(r.cwd) || r.cwd}
                 sub={<span class="running-sub"><span class="running-dot" aria-hidden="true" />{r.step || 'Working'}{prompt ? ` · ${prompt}` : ''}</span>}

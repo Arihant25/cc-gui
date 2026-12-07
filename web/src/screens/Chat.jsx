@@ -93,7 +93,7 @@ function Item ({ item, cwd, reply, onOpen }) {
       const row = (
         <button type="button" class="tool-row" onClick={onOpen} aria-label={`${toolLabel(item, cwd)}, ${word}. Show details`}>
           <span class="tool-label">{toolLabel(item, cwd)}</span>
-          <span class={'tool-status st-' + word}>{word}</span>
+          <span key={word} class={'tool-status st-' + word}>{word}</span>
         </button>
       )
       // File edits show their diff right in the chat. A long one shows its start and opens in full.
@@ -245,7 +245,7 @@ function Composer ({ chat, mode, onMode, attachments, snippets, draftVersion }) 
       <Limits />
       {chat.running && (
         <div class="status-line" role="status">
-          <span class={waiting ? 'st-waiting' : ''}>{chat.step || 'Working'}</span><span aria-hidden="true"> · {clock(now - chat.startedAt)}</span>
+          <span key={chat.step} class={'step' + (waiting ? ' st-waiting' : '')}>{chat.step || 'Working'}</span><span aria-hidden="true"> · {clock(now - chat.startedAt)}</span>
         </div>
       )}
       {snippets.length > 0 && (

@@ -1,0 +1,49 @@
+/* Motion. Small and fast, always moving toward rest: nothing loops, staggers, shimmers or
+   overshoots. With prefers-reduced-motion everything here is off. */
+:root { --t-enter: 200ms; --t-swap: 160ms; }
+
+@keyframes screen-in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes drop-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@keyframes grow-in { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: none; } }
+@keyframes swap-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@keyframes pane-in { from { opacity: 0; flex-basis: 0; } }
+
+/* A new screen slides in a little from the right. */
+.screen { animation: screen-in var(--t-enter) var(--ease-out); }
+
+/* New chat items rise into place: prompts, replies, tool rows, results and errors. */
+.msg-user, .msg-reply, .tool-row, .tool-edit, .turn-meta, .msg-error, .queue-item, .running-row {
+  animation: rise-in var(--t-enter) var(--ease-out);
+}
+.tool-edit .tool-row { animation: none; }
+
+/* What Claude is doing now, and a tool's status word, fade over when they change. */
+.status-line .step, .tool-status { display: inline-block; animation: swap-in var(--t-swap) var(--ease-out); }
+
+/* Attached images, the selected mode's check and the connection banner. */
+.img-thumb { animation: grow-in var(--t-enter) var(--ease-out); }
+.choice .check > * { animation: grow-in var(--t-swap) var(--ease-out); }
+.banner { animation: drop-in var(--t-enter) var(--ease-out); }
+
+/* The live screen pane opens downward instead of appearing at full size. */
+.screen-pane:not(.full) { animation: pane-in 240ms var(--ease-out); }
+.screen-pane.full { animation: fade-in var(--t-enter) ease-out; }
+
+/* State changes ease instead of jumping. */
+.btn { transition: transform var(--t-press) var(--ease-out), background-color var(--t-swap) ease-out, color var(--t-swap) ease-out, opacity var(--t-swap) ease-out, border-color var(--t-swap) ease-out; }
+.dock { transition: border-color var(--t-swap) ease-out; }
+.row, .chip, .seg, .mode-label { transition: background-color var(--t-swap) ease-out, color var(--t-swap) ease-out, transform var(--t-press) var(--ease-out); }
+body { transition: background-color var(--t-enter) ease-out, color var(--t-enter) ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Sheets slide up from the bottom edge and back down when closed, while the backdrop fades. */
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes sheet-down { from { transform: none; } to { transform: translateY(100%); } }
+@keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
+.sheet { animation: sheet-up 300ms var(--ease-out); }
+.scrim.closing { animation: fade-out 200ms ease-in forwards; }
+.scrim.closing .sheet { animation: sheet-down 200ms cubic-bezier(0.4, 0, 1, 1) forwards; }

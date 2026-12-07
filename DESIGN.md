@@ -42,7 +42,10 @@ Spacing uses steps of 4px. Touch targets are at least 48 by 48 dp (--tap 48px).
 
 ### Motion
 
-A press scales to 0.96 and returns within 150 ms. Sheets slide in within 200 ms.
+A press scales to 0.96 and returns within 150 ms. Sheets slide up from the bottom edge in 300 ms and back down in 200 ms when closed.
+A new screen slides in 14 px from the right, and new chat items rise 8 px into place, both within 200 ms.
+The current step and a tool's status word fade over when they change, within 160 ms. Colour and border changes ease over 160 ms instead of jumping.
+Everything moves once toward rest, and the motion lives in web/src/motion.css.
 With prefers-reduced-motion the app has no motion at all.
 
 ## Do not use
