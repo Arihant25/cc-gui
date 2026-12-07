@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>cc-gui · Claude Code as an app on your Android phone</title>
+  <meta name="description" content="cc-gui is a free, open-source app for Claude Code on Android. It runs Claude Code through a small server in Termux on the same phone. No computer needed.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121314" media="(prefers-color-scheme: dark)">
+  <meta property="og:title" content="cc-gui · Claude Code as an app on your Android phone">
+  <meta property="og:description" content="Chat with Claude Code, approve its edits and watch it use your phone. Everything runs on the phone.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://arihant25.github.io/cc-gui/">
+  <meta property="og:image" content="https://arihant25.github.io/cc-gui/icon-512.png">
+  <link rel="icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top">
+    <div class="wrap top-row">
+      <a class="brand" href="./" aria-label="cc-gui home"><img src="icon-192.png" alt="" width="28" height="28">cc-gui</a>
+      <nav aria-label="Main">
+        <a href="#setup">Setup</a>
+        <a href="https://github.com/Arihant25/cc-gui">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="hero-h">
+      <div class="hero-copy">
+        <h1 id="hero-h">Claude Code, as an app on your Android phone.</h1>
+        <p class="lead">cc-gui is a web app you install from Chrome. It runs Claude Code through a small server in Termux on the same phone, so you can build, fix and ship from your phone with no computer in the loop.</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="#setup">Set it up</a>
+          <a class="btn btn-plain" href="https://github.com/Arihant25/cc-gui">View the code on GitHub</a>
+        </div>
+        <p class="fine">Free and open source under the MIT license. Needs Termux and a Claude account that can use Claude Code.</p>
+      </div>
+
+      <figure class="hero-shot">
+        <div class="app" role="img" aria-label="The cc-gui chat screen. A prompt asks Claude to make a greeting friendlier and add a test. Claude reads hello.py, edits it, writes test_hello.py and runs pytest, which exits with 0. A line under the reply shows tokens, cost and time, and the usage limits read 5h 28 percent and 7d 6 percent.">
+          <div class="app-head">
+            <span class="app-back" aria-hidden="true">‹</span>
+            <span class="app-title"><b>demo</b><small>~/projects/demo · $0.48 total</small></span>
+            <span class="app-act">Screen</span>
+            <span class="app-act">Menu</span>
+          </div>
+          <div class="app-body">
+            <p class="who">You</p>
+            <p class="you">Make the greeting friendlier and add a test.</p>
+            <p class="reply">I'll update <code>greet</code> and add a test with pytest.</p>
+            <p class="tool"><span>Read hello.py</span><em class="ok">done</em></p>
+            <p class="tool"><span>Edited hello.py</span><em class="ok">done</em></p>
+            <p class="tool"><span>Wrote test_hello.py</span><em class="ok">done</em></p>
+            <p class="tool"><span>Ran pytest -q · exit 0</span><em class="ok">done</em></p>
+            <p class="reply">The greeting now says <b>Hey</b>, and the new test passes.</p>
+            <p class="cost">48k in · 512 out · $0.21 · 9.4s</p>
+          </div>
+          <div class="app-composer">
+            <p class="limits"><span>5h <i class="bar"><i style="width:28%"></i></i> 28% <span class="dim">(3h16m)</span></span><span>7d <i class="bar"><i style="width:6%"></i></i> 6% <span class="dim">(5d18h)</span></span></p>
+            <p class="comp-top"><span>Prompt</span><span>Mode: <b>Skip approvals</b></span></p>
+            <p class="comp-row"><span class="field"></span><span class="send">Send</span></p>
+          </div>
+        </div>
+        <figcaption>The chat screen. Every tool call is one line you can tap for its input and output.</figcaption>
+      </figure>
+    </section>
+
+    <section class="band" aria-labelledby="approve-h">
+      <div class="wrap split">
+        <div class="copy">
+          <h2 id="approve-h">Approve each change with the diff in front of you</h2>
+          <p>In Ask mode, every edit and command waits for you. The sheet shows the exact diff with line numbers, or the exact command. Deny it with a note, and Claude reads the note and tries again.</p>
+          <p>Skip approvals is the default for speed. Switch to Ask, Accept edits or Plan from the label above the prompt, at any time, even mid-turn.</p>
+        </div>
+        <div class="app app-sheet" role="img" aria-label="An approval sheet titled Allow edit to hello.py. A diff shows line 2 changing from return Hello to return Hey, with plus and minus signs and line numbers. The buttons are Allow once, Allow for this session and Deny.">
+          <p class="sheet-title">Allow edit to hello.py?</p>
+          <p class="sheet-meta">Claude is waiting for your answer</p>
+          <div class="diff">
+            <p class="d-file">hello.py · 1 added, 1 removed</p>
+            <p class="d"><i>1</i><i>1</i><i> </i><span>def greet(name):</span></p>
+            <p class="d del"><i>2</i><i></i><i>-</i><span>    return "Hello, " + name</span></p>
+            <p class="d add"><i></i><i>2</i><i>+</i><span>    return "Hey, " + name</span></p>
+            <p class="d"><i>3</i><i>3</i><i> </i><span></span></p>
+            <p class="d"><i>4</i><i>4</i><i> </i><span>print(greet("phone"))</span></p>
+          </div>
+          <p class="note-label">Note for Claude (optional, sent with Deny)</p>
+          <p class="note"></p>
+          <p class="sheet-btn primary">Allow once</p>
+          <p class="sheet-btn">Allow for this session</p>
+          <p class="sheet-btn danger">Deny</p>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="screen-h">
+      <div class="wrap split reverse">
+        <div class="copy">
+          <h2 id="screen-h">Watch Claude use your phone</h2>
+          <p>Connect adb to the phone itself over Wireless debugging, and Claude can open apps, tap and type for you. Tap Screen in a chat to see the phone live above the conversation.</p>
+          <p>Every tap shows as a ring where it landed, a long press as a filled ring, a swipe as an arrow and typing as a label. The last ten actions are listed under the picture, so you can check what happened.</p>
+        </div>
+        <div class="app app-screen" role="img" aria-label="The live screen view. A small copy of the phone's Settings app has a ring on the Display row and an upward arrow for a swipe. Below it, a line reads 2.0 frames per second, and the action list shows Tap 540, 1210 two seconds ago and Swipe up five seconds ago.">
+          <p class="scr-bar"><span>Phone screen · 127.0.0.1:5555</span><span>Full screen</span></p>
+          <div class="scr">
+            <div class="mini">
+              <p class="mini-h">Settings</p>
+              <p class="mini-row">Network and internet</p>
+              <p class="mini-row">Connected devices</p>
+              <p class="mini-row">Apps</p>
+              <p class="mini-row">Notifications</p>
+              <p class="mini-row">Battery</p>
+              <p class="mini-row hit">Display</p>
+              <p class="mini-row">Sound and vibration</p>
+              <span class="ring" aria-hidden="true"></span>
+              <span class="swipe" aria-hidden="true"></span>
+            </div>
+          </div>
+          <p class="scr-meta">2.0 frames per second · unchanged frames are skipped</p>
+          <p class="act"><span>Tap 540, 1210</span><span>2s ago</span></p>
+          <p class="act"><span>Swipe up</span><span>5s ago</span></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" aria-labelledby="more-h">
+      <div class="wrap">
+        <h2 id="more-h">Everything else you need away from a desk</h2>
+        <dl class="more">
+          <div><dt>Every session</dt><dd>Resume any chat from <code>~/.claude/projects</code>, including the ones you started in the terminal. Search by prompt text.</dd></div>
+          <div><dt>Usage limits</dt><dd>Your 5-hour and 7-day limits sit above the prompt, with the time until each resets. The terminal status line shows the same.</dd></div>
+          <div><dt>Cost per turn</dt><dd>Tokens in, tokens out, cost and duration after each turn, and a running total per session.</dd></div>
+          <div><dt>Files and photos</dt><dd>Browse the project read-only. Hold a file to add <code>@path</code> to the prompt. Attach photos from the camera or gallery.</dd></div>
+          <div><dt>Voice and snippets</dt><dd>Dictate a prompt. Keep prompts and slash commands as chips above the keyboard.</dd></div>
+          <div><dt>Share and notify</dt><dd>Share a link from any app into a new prompt. Get a notification when Claude finishes or needs you.</dd></div>
+          <div><dt>Survives sleep</dt><dd>Lock the phone mid-task. When you come back, the app replays every event it missed.</dd></div>
+          <div><dt>Stays on the phone</dt><dd>The server listens on 127.0.0.1 only and checks a token on every connection. Nothing goes through a third-party server.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section id="setup" aria-labelledby="setup-h">
+      <div class="wrap narrow">
+        <h2 id="setup-h">Set it up in about 20 minutes</h2>
+        <p>Everything runs on the phone. You need Android 8 or newer, about 2 GB of free space and a Claude account that can use Claude Code. The <a href="https://github.com/Arihant25/cc-gui#set-it-up-on-your-phone">full guide</a> covers each step, including adb and starting at boot.</p>
+        <ol class="steps">
+          <li>
+            <h3>Install Termux and give it room to run</h3>
+            <p>Get the APK from <a href="https://github.com/termux/termux-app/releases">Termux's GitHub releases</a>, not the Play Store. Then set Termux's battery use to Unrestricted in Android settings.</p>
+          </li>
+          <li>
+            <h3>Install Debian and the tools</h3>
+<pre><code>pkg update &amp;&amp; pkg install -y proot-distro tmux
+proot-distro install debian
+proot-distro login debian
+apt update &amp;&amp; apt install -y nodejs npm git tmux adb curl python3</code></pre>
+          </li>
+          <li>
+            <h3>Install Claude Code and sign in</h3>
+<pre><code>curl -fsSL https://claude.ai/install.sh | bash
+echo 'export PATH="$HOME/.local/bin:$PATH"' &gt;&gt; ~/.bashrc
+source ~/.bashrc &amp;&amp; claude</code></pre>
+          </li>
+          <li>
+            <h3>Build cc-gui</h3>
+<pre><code>git clone https://github.com/Arihant25/cc-gui ~/cc-gui
+cd ~/cc-gui &amp;&amp; npm install &amp;&amp; npm run build
+./scripts/setup-statusline.sh</code></pre>
+          </li>
+          <li>
+            <h3>Start the server and install the app</h3>
+            <p>Type <code>exit</code> to leave Debian, then run the start script from plain Termux. Open the link it prints in Chrome, then tap Add to Home screen.</p>
+<pre><code>/data/data/com.termux/files/usr/var/lib/proot-distro/installed-rootfs/debian/root/cc-gui/scripts/start.sh</code></pre>
+          </li>
+        </ol>
+        <div class="actions">
+          <a class="btn btn-primary" href="https://github.com/Arihant25/cc-gui#set-it-up-on-your-phone">Read the full guide</a>
+          <a class="btn btn-plain" href="https://github.com/Arihant25/cc-gui/issues">Report a problem</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-row">
+      <p>cc-gui is MIT licensed. It is an independent project, not made or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic.</p>
+      <p><a href="https://github.com/Arihant25/cc-gui">Source</a> · <a href="https://github.com/Arihant25/cc-gui/releases">Releases</a> · <a href="https://github.com/Arihant25/cc-gui/blob/main/LICENSE">License</a></p>
+    </div>
+  </footer>
+</body>
+</html>

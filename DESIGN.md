@@ -72,3 +72,18 @@ With prefers-reduced-motion the app has no motion at all.
 - Layouts survive a 60-character file path and a 40-character project name.
 - Shared components (Button, Sheet, Row, CodeBlock) are used everywhere instead of one-off styles.
 - The shipped JavaScript stays under 150 kB gzipped, and the chat screen loads in under 1.5 seconds.
+
+## Website
+
+The site in docs/ uses the same colours, radii and spacing as the app. It adds a rule colour (--rule, #d9dce0 light and #2f3236 dark) for section lines that are not controls. Its type sizes are larger because it is read, not worked in.
+
+| Token | Size / weight | Use |
+| --- | --- | --- |
+| --fs-display | 34 to 52px / 700 | the one page heading |
+| --fs-h2 | 24 to 32px / 700 | section headings |
+| --fs-h3 | 18px / 650 | setup step headings |
+| --fs-lead | 19px / 400 | the line under the page heading |
+| --fs-body | 17px / 400, line height 1.6 | body text |
+| --fs-small | 14px / 400 | captions and fine print |
+
+The app pictures on the site are HTML copies of real screens, drawn with the app's own tokens. They are not screenshots, so they stay sharp and follow the reader's theme.
