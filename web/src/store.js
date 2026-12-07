@@ -394,6 +394,13 @@ function applyEvent (ev) {
       setChat({ items })
       return
     }
+    case 'tool_patch': {
+      // What a shell command changed, found by diffing the repo before and after it.
+      const idx = items.findIndex(i => i.kind === 'tool' && i.id === ev.id)
+      if (idx >= 0) items[idx] = { ...items[idx], patch: ev.patch }
+      setChat({ items })
+      return
+    }
     case 'permission_request':
       if (!state.pending.some(p => p.requestId === ev.requestId)) set({ pending: [...state.pending, ev] })
       notifyIfHidden('Claude is waiting for your approval', approvalText(ev))

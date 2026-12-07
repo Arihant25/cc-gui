@@ -96,7 +96,8 @@ function Item ({ item, cwd, reply, onOpen }) {
         </button>
       )
       // File edits show their diff right in the chat. A long one shows its start and opens in full.
-      if (!item.patch || item.status === 'failed') return row
+      // A failed edit changed nothing, but a failed command may still have changed files.
+      if (!item.patch || (item.status === 'failed' && item.name !== 'Bash')) return row
       return (
         <div class="tool-edit">
           {row}

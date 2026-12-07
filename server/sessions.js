@@ -2,6 +2,7 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { loadPatches } from './gitsnap.js'
 
 const PROJECTS_DIR = path.join(os.homedir(), '.claude', 'projects')
 const HEAD_BYTES = 256 * 1024
@@ -205,6 +206,12 @@ export function sessionHistory (sessionId, maxItems = 400) {
         }
       }
     }
+  }
+  // Diffs of shell commands, which cc-gui keeps itself.
+  const commandPatches = loadPatches(sessionId)
+  for (const [id, patch] of commandPatches) {
+    const tool = tools.get(id)
+    if (tool && !tool.patch) tool.patch = patch
   }
   return { sessionId, cwd, items: items.slice(-maxItems), truncated: items.length > maxItems }
 }

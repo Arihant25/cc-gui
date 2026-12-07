@@ -6,6 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { createTwoFilesPatch } from 'diff'
 import { clip } from './sessions.js'
+import { beforeCommand, afterCommand, savePatch } from './gitsnap.js'
 
 const LOCAL_CLAUDE = path.join(os.homedir(), '.local', 'bin', 'claude')
 const MODES = new Set(['bypassPermissions', 'default', 'acceptEdits', 'plan'])
@@ -164,7 +165,27 @@ function startSdkTurn ({ prompt, cwd, sessionId, mode, model }, handle, emit, as
     // Skip approvals is the default mode. Claude Code refuses it as root unless IS_SANDBOX is set.
     allowDangerouslySkipPermissions: true,
     env: { ...process.env, IS_SANDBOX: '1' },
-    canUseTool: (toolName, input, opts) => ask(toolName, input, opts)
+    canUseTool: (toolName, input, opts) => ask(toolName, input, opts),
+    // Shell commands can change files too. Record the repos before each one and diff them after.
+    hooks: {
+      PreToolUse: [{ matcher: 'Bash', hooks: [commandStarts] }],
+      PostToolUse: [{ matcher: 'Bash', hooks: [commandEnds] }],
+      PostToolUseFailure: [{ matcher: 'Bash', hooks: [commandEnds] }]
+    }
+  }
+  async function commandStarts (input) {
+    if (input && input.tool_use_id) await beforeCommand(input.tool_use_id, input.tool_input && input.tool_input.command, input.cwd || cwd)
+    return {}
+  }
+  async function commandEnds (input) {
+    if (input && input.tool_use_id) {
+      const patch = await afterCommand(input.tool_use_id)
+      if (patch) {
+        emit({ type: 'tool_patch', id: input.tool_use_id, patch })
+        savePatch(input.session_id, input.tool_use_id, patch)
+      }
+    }
+    return {}
   }
   if (sessionId) options.resume = sessionId
   if (model) options.model = model

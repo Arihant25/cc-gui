@@ -1,13 +1,22 @@
 // Unified diff with old and new line numbers. Added and removed lines carry + and - as well as colour.
+// A command's diff can cover several files. Each one after the first gets a heading row.
 function parse (patch) {
   const out = []
+  const files = []
   let file = ''
+  let from = ''
   let a = 0
   let b = 0
   for (const line of String(patch || '').split('\n')) {
     if (line.startsWith('Index:') || line.startsWith('====')) continue
-    if (line.startsWith('--- ')) continue
-    if (line.startsWith('+++ ')) { file = line.slice(4).split('\t')[0]; continue }
+    if (line.startsWith('--- ')) { from = line.slice(4).split('\t')[0].replace(/^a\//, ''); continue }
+    if (line.startsWith('+++ ')) {
+      const to = line.slice(4).split('\t')[0].replace(/^b\//, '')
+      file = to === '/dev/null' ? from + ' (deleted)' : to
+      files.push(file)
+      if (files.length > 1) out.push({ t: 'hunk', text: file })
+      continue
+    }
     const h = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line)
     if (h) {
       a = +h[1]
@@ -19,6 +28,10 @@ function parse (patch) {
     if (line.startsWith('+')) out.push({ t: 'add', n1: '', n2: b++, text: line.slice(1) })
     else if (line.startsWith('-')) out.push({ t: 'del', n1: a++, n2: '', text: line.slice(1) })
     else if (line.startsWith(' ')) out.push({ t: 'ctx', n1: a++, n2: b++, text: line.slice(1) })
+  }
+  if (files.length > 1) {
+    file = `${files.length} files`
+    out.unshift({ t: 'hunk', text: files[0] })
   }
   return { file, lines: out }
 }
