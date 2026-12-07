@@ -50,7 +50,7 @@ export function Chat () {
           {!c.loading && c.items.length === 0 && (
             <p class="empty">Send a prompt to start. Claude works in {homeShort(c.cwd)}.</p>
           )}
-          {c.items.map((item, i) => <Item key={i} item={item} cwd={c.cwd} sessionId={c.sessionId} reply={item.kind === 'meta' ? turnText(c.items, i) : ''} onOpen={() => setOpenTool(item)} />)}
+          {c.items.map((item, i) => <Item key={i} item={item} cwd={c.cwd} sessionId={c.sessionId} reply={item.kind === 'meta' ? turnText(c.items, i) : ''} plain={item.kind === 'text' && afterCommand(c.items, i)} onOpen={() => setOpenTool(item)} />)}
         </div>
         <p class="sr-only" role="status">{!c.running && c.items.length > 0 && c.items[c.items.length - 1].kind === 'meta' ? 'Claude finished.' : ''}</p>
       </main>
@@ -71,12 +71,20 @@ function turnText (items, end) {
   return parts.join('\n\n')
 }
 
+// True when the text item at i answers a prompt that was a slash command.
+function afterCommand (items, i) {
+  for (let j = i - 1; j >= 0; j--) {
+    if (items[j].kind === 'user') return /^\/[\w:-]+(\s|$)/.test(items[j].text || '')
+  }
+  return false
+}
+
 async function copyReply (text) {
   if (await copyText(text)) toast('Copied')
   else toast('Copy failed', 'failed')
 }
 
-function Item ({ item, cwd, sessionId, reply, onOpen }) {
+function Item ({ item, cwd, sessionId, reply, plain, onOpen }) {
   switch (item.kind) {
     case 'user':
       return (
@@ -87,7 +95,7 @@ function Item ({ item, cwd, sessionId, reply, onOpen }) {
         </div>
       )
     case 'text':
-      return <Reply text={item.text} />
+      return <Reply text={item.text} plain={plain} />
     case 'tool': {
       const word = statusWord(item)
       const row = (
@@ -193,7 +201,10 @@ function Img ({ cwd, path }) {
 
 // A reply from Claude. The Copy button on the turn's last line copies it, and text can be
 // selected as usual.
-function Reply ({ text }) {
+// Output of a slash command such as /usage is laid out with line breaks and spaces, so it shows
+// as typed instead of as Markdown.
+function Reply ({ text, plain }) {
+  if (plain) return <div class="msg-reply"><pre class="cmd-output">{localResetTimes(text)}</pre></div>
   return (
     <div class="msg-reply">
       <Markdown text={localResetTimes(text)} />
@@ -312,7 +323,7 @@ function Composer ({ chat, mode, onMode, attachments, snippets, draftVersion }) 
           </button>
           {chat.running && <Button kind={canSend ? 'quiet' : 'primary'} small icon="stop" onClick={interrupt} disabled={chat.stopping}>{chat.stopping ? 'Stopping' : 'Stop'}</Button>}
           {(!chat.running || canSend) && (
-            <Button kind="primary" small icon={chat.running || (chat.queue || []).length ? 'queue' : 'send'} onClick={submit} disabled={!canSend}>{chat.running || (chat.queue || []).length ? 'Queue' : 'Send'}</Button>
+            <Button kind="primary" small icon={!chat.running && (chat.queue || []).length ? 'queue' : 'send'} onClick={submit} disabled={!canSend}>{!chat.running && (chat.queue || []).length ? 'Queue' : 'Send'}</Button>
           )}
         </div>
         <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={onFiles} />
@@ -335,7 +346,7 @@ function Queue ({ chat }) {
           <li key={q.id} class="queue-item">
             <span class="queue-n meta" aria-hidden="true">{i + 1}</span>
             <span class="queue-text">{q.text}{q.attachments.length ? <span class="meta"> · {q.attachments.length} image{q.attachments.length > 1 ? 's' : ''}</span> : null}</span>
-            <Button kind="quiet" icon="send" iconOnly class="icon-btn" onClick={() => sendQueuedNow(q.id)} aria-label={`Send queued prompt ${i + 1} now`} tip={chat.running ? 'Stop this turn and send now' : 'Send now'} />
+            <Button kind="quiet" icon="send" iconOnly class="icon-btn" onClick={() => sendQueuedNow(q.id)} aria-label={`Send queued prompt ${i + 1} now`} tip={chat.running ? 'Send into this turn' : 'Send now'} />
             <Button kind="quiet" icon="pencil" iconOnly class="icon-btn" onClick={() => editQueued(q.id)} aria-label={`Edit queued prompt ${i + 1}`} tip="Edit" />
             <Button kind="quiet" icon="trash" iconOnly class="icon-btn" onClick={() => removeQueued(q.id)} aria-label={`Remove queued prompt ${i + 1}`} tip="Remove" />
           </li>
