@@ -11,6 +11,7 @@
   --accent-press: #2f5cb8;
   --on-accent: #ffffff;
   --ok: #1d7a3e;
+  --wait: #8a5a00;
   --err: #c0262d;
   --add-bg: #e3f4e8;
   --add-text: #14532d;
@@ -50,6 +51,7 @@
     --accent-press: #93b4f3;
     --on-accent: #0e1420;
     --ok: #5cc082;
+    --wait: #e0b050;
     --err: #f07a7f;
     --add-bg: #15301f;
     --add-text: #b5e8c6;
@@ -210,7 +212,8 @@ h2 { font-size: var(--fs-h2); line-height: 1.2; font-weight: 700; letter-spacing
 .comp-top { display: flex; justify-content: space-between; font-size: var(--fs-app-meta); color: var(--text-2); }
 .comp-top b { color: var(--text); }
 .comp-row { display: flex; gap: var(--s2); }
-.field { flex: 1; height: 40px; border: 1px solid var(--border); border-radius: var(--r-control); background: var(--surface); }
+.field { flex: 1; min-width: 0; height: 40px; display: flex; align-items: center; padding: 0 var(--s3); border: 1px solid var(--border); border-radius: var(--r-control); background: var(--surface); white-space: nowrap; }
+.field span { overflow: hidden; text-overflow: ellipsis; }
 .send { display: grid; place-items: center; padding: 0 var(--s4); border-radius: var(--r-control); background: var(--accent); color: var(--on-accent); font-weight: 600; }
 
 .app-sheet { padding: var(--s4); display: flex; flex-direction: column; gap: var(--s2); }
@@ -244,6 +247,17 @@ h2 { font-size: var(--fs-h2); line-height: 1.2; font-weight: 700; letter-spacing
 .scr-meta { font-size: var(--fs-app-meta); color: var(--text-2); padding: var(--s2) var(--s4); }
 .act { display: flex; justify-content: space-between; padding: 10px var(--s4); background: var(--bg); border-top: 1px solid var(--surface-2); font-variant-numeric: tabular-nums; }
 .act span:last-child { color: var(--text-2); font-size: var(--fs-app-meta); }
+
+/* The hero replica plays one real turn. demo.js adds .live; without it the finished turn shows. */
+.tool em.run { color: var(--wait); }
+.status { font-size: var(--fs-app-meta); color: var(--text-2); font-variant-numeric: tabular-nums; display: none; }
+.live .status { display: block; visibility: hidden; }
+.live .status.on { visibility: visible; }
+.live [data-at]:not(.shown) { visibility: hidden; }
+.send { transition: transform var(--t-press) ease-out; }
+.send.pressed { transform: scale(0.96); }
+.replay { margin-top: var(--s2); }
+@media (prefers-reduced-motion: reduce) { .send { transition: none; } .send.pressed { transform: none; } }
 
 @media (max-width: 860px) {
   .hero, .split { grid-template-columns: minmax(0, 1fr); gap: var(--s12); }
