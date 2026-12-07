@@ -17,7 +17,7 @@ function readJson (key, fallback) {
 
 function emptyChat (cwd = '') {
   // queue holds prompts sent while a turn runs. queuePaused stops it after Stop or a failed turn.
-  return { chatId: uid(), cwd, sessionId: null, items: [], runId: null, running: false, step: '', startedAt: 0, total: null, loading: false, gapNote: false, queue: [], queuePaused: false, stopping: false, failed: false }
+  return { chatId: uid(), cwd, sessionId: null, items: [], runId: null, running: false, step: '', startedAt: 0, total: null, loading: false, gapNote: false, queue: [], queuePaused: false, stopping: false, sendAfterStop: false, failed: false }
 }
 
 const savedChat = readJson(CHAT_KEY, null)
@@ -419,8 +419,9 @@ function applyEvent (ev) {
       for (let i = 0; i < items.length; i++) {
         if (items[i].kind === 'tool' && items[i].status === 'running') items[i] = { ...items[i], status: 'stopped' }
       }
-      const pause = chat.stopping || chat.failed
-      setChat({ items, running: false, runId: null, step: '', stopping: false, queuePaused: pause && (chat.queue || []).length > 0 })
+      // Send now on a queued prompt stops the turn and wants that prompt sent anyway.
+      const pause = (chat.stopping || chat.failed) && !chat.sendAfterStop
+      setChat({ items, running: false, runId: null, step: '', stopping: false, sendAfterStop: false, queuePaused: pause && (chat.queue || []).length > 0 })
       set({ pending: state.pending.filter(p => p.runId !== ev.runId) })
       // Queued prompts go on their own, unless the turn was stopped or failed, for example on a
       // usage limit. Then they wait for Send next.
@@ -534,6 +535,21 @@ export function sendNextQueued () {
   const [next, ...rest] = c.queue
   setChat({ queue: rest, queuePaused: false })
   if (!startPrompt(next.text, next.attachments)) setChat({ queue: [next, ...state.chat.queue], queuePaused: true })
+}
+
+// Sends a queued prompt right away. If a turn is running it is stopped first, and the prompt
+// goes as soon as that turn ends.
+export function sendQueuedNow (id) {
+  const c = state.chat
+  const q = (c.queue || []).find(x => x.id === id)
+  if (!q) return
+  setChat({ queue: [q, ...c.queue.filter(x => x.id !== id)] })
+  if (c.running) {
+    setChat({ sendAfterStop: true })
+    if (!c.stopping) interrupt()
+  } else {
+    sendNextQueued()
+  }
 }
 
 export function removeQueued (id) {

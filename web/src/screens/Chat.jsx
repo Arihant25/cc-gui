@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { useStore, go, newChat, sendPrompt, interrupt, answerPermission, setMode, setModel, setDraft, state, attachImage, removeAttachment, setScreen, insertIntoDraft, imageUrl, sendNextQueued, removeQueued, editQueued } from '../store.js'
+import { useStore, go, newChat, sendPrompt, interrupt, answerPermission, setMode, setModel, setDraft, state, attachImage, removeAttachment, setScreen, insertIntoDraft, imageUrl, sendNextQueued, sendQueuedNow, removeQueued, editQueued } from '../store.js'
 import { Limits } from '../components/Limits.jsx'
 import { ScreenView } from '../components/ScreenView.jsx'
 import { Header } from '../components/Header.jsx'
@@ -341,8 +341,15 @@ function Queue ({ chat }) {
           <li key={q.id} class="queue-item">
             <span class="queue-n meta" aria-hidden="true">{i + 1}</span>
             <span class="queue-text">{q.text}{q.attachments.length ? <span class="meta"> · {q.attachments.length} image{q.attachments.length > 1 ? 's' : ''}</span> : null}</span>
-            <Button kind="quiet" small onClick={() => editQueued(q.id)} aria-label={`Edit queued prompt ${i + 1}`}>Edit</Button>
-            <Button kind="quiet" small onClick={() => removeQueued(q.id)} aria-label={`Remove queued prompt ${i + 1}`}>Remove</Button>
+            <button type="button" class="icon-btn" onClick={() => sendQueuedNow(q.id)} aria-label={`Send queued prompt ${i + 1} now`} title={chat.running ? 'Stop this turn and send now' : 'Send now'}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12 6l6 6-6 6" /></svg>
+            </button>
+            <button type="button" class="icon-btn" onClick={() => editQueued(q.id)} aria-label={`Edit queued prompt ${i + 1}`} title="Edit">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" /></svg>
+            </button>
+            <button type="button" class="icon-btn" onClick={() => removeQueued(q.id)} aria-label={`Remove queued prompt ${i + 1}`} title="Remove">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
           </li>
         ))}
       </ol>
