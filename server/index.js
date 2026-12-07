@@ -52,6 +52,7 @@ function broadcast (msg) {
 }
 
 const limits = createLimits(l => broadcast({ type: 'limits', limits: l }))
+limits.startPolling(() => anyVisible())
 
 const adb = createAdb({
   getSerial: () => config.adbSerial,
@@ -295,6 +296,7 @@ function startRun (msg) {
     const note = noteKey()
     record({ type: 'turn_end', runId: run.id, chatId: run.chatId, sessionId: run.sessionId, note, noteText: note ? String(run.lastText || run.cwd).slice(0, 200) : undefined })
     phoneNotify(note, 'Claude finished', run.lastText || run.cwd)
+    limits.poll()
     if (restartPending && runs.size === 0) restartNow()
   })
   return { runId: run.id }
@@ -565,6 +567,7 @@ function onMessage (ws, raw, isBinary) {
       break
     case 'visibility':
       ws.visible = !!msg.visible
+      if (ws.visible) limits.poll()
       if (!ws.visible) adb.unwatch(ws)
       break
     case 'screen':
