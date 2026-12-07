@@ -35,6 +35,7 @@ export let state = {
   draft: '',
   attachments: [], // paths relative to the project, waiting to go with the next prompt
   limits: null,
+  active: [], // turns running now, in any chat: { runId, chatId, cwd, sessionId, text, startedAt, step }
   system: null,
   adb: null,
   phone: { open: sessionStorage.getItem('cc-gui-screen') === '1', full: false, url: '', fps: 0, slow: 0, lastFrameAt: 0 },
@@ -251,14 +252,46 @@ function onMessage (msg) {
     if (!state.screenActions.some(a => a.seq === msg.seq)) set({ screenActions: [msg, ...state.screenActions].slice(0, 10) })
     return
   }
+  trackActive(msg)
   applyEvent(msg)
   for (const fn of eventHooks) fn(msg)
+}
+
+// Keeps state.active, the turns running in any chat, for the main page.
+function trackActive (ev) {
+  const list = state.active
+  const i = list.findIndex(r => r.runId === ev.runId)
+  if (ev.type === 'turn_start') {
+    if (i < 0) set({ active: [...list, { runId: ev.runId, chatId: ev.chatId, cwd: ev.cwd, sessionId: null, text: ev.text, startedAt: ev.ts, step: 'Starting Claude Code' }] })
+  } else if (ev.type === 'turn_end') {
+    if (i >= 0) set({ active: list.filter(r => r.runId !== ev.runId) })
+  } else if (i >= 0 && (ev.type === 'step' || ev.type === 'session' || ev.type === 'permission_request')) {
+    const r = { ...list[i] }
+    if (ev.type === 'step') r.step = ev.label
+    if (ev.type === 'session' && ev.sessionId) r.sessionId = ev.sessionId
+    if (ev.type === 'permission_request') r.step = 'Waiting for your approval'
+    set({ active: list.map((x, j) => (j === i ? r : x)) })
+  }
+}
+
+// Opens the chat of a running turn from the main page.
+export function openRun (run) {
+  if (state.chat.chatId === run.chatId) { go('chat'); return }
+  if (run.sessionId) { openSession({ id: run.sessionId, cwd: run.cwd }); return }
+  // A new chat that has no session id yet: follow the turn from its start.
+  set({ chat: { ...emptyChat(run.cwd), chatId: run.chatId, runId: run.runId, running: true, startedAt: run.startedAt, step: run.step }, pending: [], screen: 'chat', attachments: [] })
+  saveChatRef()
+  call('runs').then(r => set({ pending: r.pending.filter(p => p.chatId === run.chatId) }), () => {})
+  replaying = true
+  send({ type: 'replay', runId: run.runId })
+  setTimeout(() => { replaying = false }, 1500)
 }
 
 let replaying = false
 let bootId = null
 
 async function onWelcome (msg) {
+  set({ active: msg.runs || [] })
   set({ fallback: !!msg.fallback, limits: msg.limits || null, system: msg.system || null, adb: msg.adb || null })
   send({ type: 'visibility', visible: document.visibilityState === 'visible' })
   if (state.phone.open) send({ type: 'screen', on: true })

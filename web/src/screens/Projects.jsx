@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks'
-import { call, go, openProject, useStore } from '../store.js'
+import { call, go, openProject, openRun, useStore } from '../store.js'
 import { Header } from '../components/Header.jsx'
 import { Button } from '../components/Button.jsx'
 import { Field } from '../components/Field.jsx'
@@ -7,7 +7,36 @@ import { Row } from '../components/Row.jsx'
 import { MiddleText } from '../components/MiddleText.jsx'
 import { FolderPicker } from '../components/FolderPicker.jsx'
 import { ConnBanner } from '../components/Banner.jsx'
-import { homeShort, shortDate } from '../util.js'
+import { homeShort, shortDate, baseName, clock, splitAttached } from '../util.js'
+
+// Turns running now in any chat. Tapping one opens its chat.
+function Running ({ runs }) {
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [])
+  return (
+    <>
+      <h2 class="section-label meta">Running now</h2>
+      <ul class="list">
+        {runs.map(r => {
+          const prompt = splitAttached(r.text || '').text.trim()
+          return (
+            <li key={r.runId}>
+              <Row
+                title={baseName(r.cwd) || r.cwd}
+                sub={<span class="running-sub"><span class="running-dot" aria-hidden="true" />{r.step || 'Working'}{prompt ? ` · ${prompt}` : ''}</span>}
+                end={clock(now - (r.startedAt || now))}
+                onClick={() => openRun(r)}
+              />
+            </li>
+          )
+        })}
+      </ul>
+    </>
+  )
+}
 
 export function Projects () {
   const s = useStore()
@@ -50,6 +79,7 @@ export function Projects () {
           {pathError && <p class="msg-error" role="alert">{pathError}</p>}
           <Button kind="plain" onClick={() => setPicking(true)}>Browse folders</Button>
         </form>
+        {s.active.length > 0 && <Running runs={s.active} />}
         {picking && <FolderPicker start={path.trim() || '~'} onPick={p => { setPicking(false); openProject(p) }} onClose={() => setPicking(false)} />}
         <h2 class="section-label meta">Projects in {data ? data.roots.map(homeShort).join(', ') : 'your project folders'}</h2>
         {error && <p class="pad msg-error">{error}</p>}

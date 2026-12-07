@@ -474,3 +474,9 @@ textarea.input { resize: none; line-height: var(--lh-body); }
   font: inherit; font-family: var(--font-ui); font-size: var(--fs-2); text-align: left; cursor: pointer;
 }
 .diff-more:active { background: var(--surface-3); }
+
+/* Running now, on the main page */
+.running-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.running-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--ok); vertical-align: 1px; animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .running-dot { animation: none; } }
