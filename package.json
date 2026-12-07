@@ -1,6 +1,19 @@
 {
   "name": "cc-gui",
   "version": "0.1.0",
+  "description": "A phone app for Claude Code on Android. A web app installed from Chrome talks to a small Node server in Termux.",
+  "license": "MIT",
+  "author": "Arihant Tripathy",
+  "keywords": [
+    "claude-code",
+    "claude",
+    "termux",
+    "android",
+    "pwa",
+    "preact",
+    "agent-sdk",
+    "adb"
+  ],
   "private": true,
   "type": "module",
   "scripts": {

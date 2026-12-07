@@ -1,15 +1,42 @@
 # cc-gui
 
-cc-gui is a phone app for Claude Code. A Node server runs in Termux on 127.0.0.1:8787 and the app is installed from Chrome.
+A phone app for [Claude Code](https://code.claude.com) on Android. It is a web app that you install from Chrome. It talks to a small Node server that runs in Termux on the same phone and drives Claude Code through the Claude Agent SDK.
+
+cc-gui is an independent project. It is not made or endorsed by Anthropic.
+
+## What it does
+
+- Pick a project folder and chat with Claude Code. Replies stream in as Markdown with code blocks you can copy.
+- Each tool call is one line, such as `Read src/app.ts` or `Ran npm test · exit 0`. Tap it to see the input and output.
+- Approve or deny edits and commands from a bottom sheet that shows the diff or the exact command. A denial can carry a note back to Claude.
+- Switch the permission mode (Skip approvals, Ask, Accept edits, Plan) and the model for the next prompt.
+- Resume any session from `~/.claude/projects/`, including sessions started in the terminal.
+- See tokens, cost and duration after each turn, and a running total per session.
+- Reconnect after the phone sleeps and get every event you missed.
+
+Planned next are a file browser, image attachments, voice input, notifications, snippets, a share target and a live view of the phone screen with tap marks. See [PLAN.md](PLAN.md).
+
+## How it works
+
+```
+Chrome (installed web app)  <--WebSocket, token-->  Node server in Termux  -->  Claude Agent SDK  -->  Claude Code
+        127.0.0.1:8787                               server/index.js            server/runner.js
+```
+
+The server binds to 127.0.0.1 only and hosts the built app from `web/dist`. Every event has a rising sequence number, and the server keeps the last 2,000 so the app can replay what it missed. Session history comes from Claude Code's own files, so there is no database.
+
+## Requirements
+
+- Android with [Termux](https://github.com/termux/termux-app) and a Debian proot from `proot-distro`
+- Node 20 or newer inside Debian
+- Claude Code installed in Debian, with you signed in
 
 ## Install
-
-These steps assume Termux with a Debian proot where Claude Code works and you are signed in.
 
 ```sh
 proot-distro login debian
 apt install -y tmux git nodejs npm
-git clone https://github.com/<you>/cc-gui ~/cc-gui
+git clone https://github.com/arihanttr/cc-gui ~/cc-gui
 cd ~/cc-gui
 npm install
 npm run build
@@ -78,4 +105,18 @@ Port 8787 is taken. Set another port in `~/.config/cc-gui/config.json`, for exam
 
 The server prints that it runs in fallback mode. The Agent SDK did not load, so turns go through `claude -p` and approvals in the app are off. Run `npm install` again to fix it.
 
-The app starts in the Skip approvals mode. Tap the mode label next to the prompt to switch to Ask, Accept edits or Plan.
+## Security
+
+The app starts in the Skip approvals mode, where Claude edits files and runs commands without asking. Tap the mode label next to the prompt to switch to Ask, Accept edits or Plan.
+
+The server listens on 127.0.0.1 only. Sockets must carry the token from `~/.config/cc-gui/token` and come from the origin `http://127.0.0.1:8787`. The token and prompts are never written to log files. Raw HTML in replies is shown as text, and the page has a strict content security policy.
+
+To report a security problem, open a private advisory on the repository's Security tab.
+
+## Contributing
+
+Issues and pull requests are welcome. The design rules are in [DESIGN.md](DESIGN.md) and the writing rules are in [PLAN.md](PLAN.md). Please follow both. Run `npm run build` before you open a pull request and keep the gzipped JavaScript under 150 kB.
+
+## License
+
+[MIT](LICENSE)
