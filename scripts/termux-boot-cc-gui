@@ -1,4 +1,4 @@
 #!/data/data/com.termux/files/usr/bin/sh
 # Optional. Copy to ~/.termux/boot/cc-gui in Termux so the Termux:Boot app starts the server after a restart.
 termux-wake-lock
-exec /data/data/com.termux/files/usr/var/lib/proot-distro/installed-rootfs/debian/root/cc-gui/scripts/start.sh
+exec bash /data/data/com.termux/files/usr/var/lib/proot-distro/installed-rootfs/debian/root/cc-gui/scripts/start.sh

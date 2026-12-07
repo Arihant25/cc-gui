@@ -46,15 +46,17 @@ mkdir -p ~/projects
 ./scripts/setup-statusline.sh"
 
 say "6/6  Shortcut and start"
-mkdir -p "$HOME/.shortcuts"
-install -m 700 "$ROOTFS/root/cc-gui/scripts/termux-widget-cc-gui" "$HOME/.shortcuts/cc-gui"
+# A task, so the widget starts cc-gui in the background without opening a Termux window.
+mkdir -p "$HOME/.shortcuts/tasks"
+install -m 700 "$ROOTFS/root/cc-gui/scripts/termux-widget-cc-gui" "$HOME/.shortcuts/tasks/cc-gui"
+rm -f "$HOME/.shortcuts/cc-gui"
 if [ -d "$HOME/.termux/boot" ]; then
   install -m 700 "$ROOTFS/root/cc-gui/scripts/termux-boot-cc-gui" "$HOME/.termux/boot/cc-gui"
   echo "Termux:Boot found. cc-gui will start when the phone starts."
 fi
 # Restart the server so an update takes effect.
 tmux kill-session -t cc-gui 2>/dev/null || true
-"$ROOTFS/root/cc-gui/scripts/start.sh"
+bash "$ROOTFS/root/cc-gui/scripts/start.sh"
 
 cat <<'EOF'
 
@@ -70,7 +72,7 @@ Done. What is left:
 
   3. To start cc-gui after a restart, add the Termux:Widget widget to your
      home screen and tap cc-gui. Or run this in Termux:
-       ~/.shortcuts/cc-gui
+       ~/.shortcuts/tasks/cc-gui
 
 Guide and troubleshooting: https://arihant25.github.io/cc-gui/setup.html
 EOF

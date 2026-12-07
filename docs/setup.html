@@ -222,9 +222,9 @@ cp /data/data/com.termux/files/usr/var/lib/proot-distro/installed-rootfs/debian/
             <h2>Start it again later</h2>
             <p>After the phone restarts, or after you stop the server, the app needs its server running again. The easiest way is one tap on your home screen.</p>
             <p>Install <a href="https://github.com/termux/termux-widget/releases">Termux:Widget</a> from the same place you got Termux. Add its widget to your home screen and tap <strong>cc-gui</strong>. It starts the server if it is not running, then opens the app. The install script adds this shortcut. To add it by hand, run this in plain Termux:</p>
-<pre><code>mkdir -p ~/.shortcuts
-cp /data/data/com.termux/files/usr/var/lib/proot-distro/installed-rootfs/debian/root/cc-gui/scripts/termux-widget-cc-gui ~/.shortcuts/cc-gui</code></pre>
-            <p>You can also run <code>~/.shortcuts/cc-gui</code> in Termux, or the start script from step 8. After a reboot the live screen needs adb again, so turn on Wireless debugging and connect as in step 11.</p>
+<pre><code>mkdir -p ~/.shortcuts/tasks
+cp /data/data/com.termux/files/usr/var/lib/proot-distro/installed-rootfs/debian/root/cc-gui/scripts/termux-widget-cc-gui ~/.shortcuts/tasks/cc-gui</code></pre>
+            <p>It runs in the background, so no Termux window opens. If the app can't reach the server, read <code>~/.cache/cc-gui/widget.log</code> in Termux, or run <code>~/.shortcuts/tasks/cc-gui</code> there to see what goes wrong. You can also run the start script from step 8. After a reboot the live screen needs adb again, so turn on Wireless debugging and connect as in step 11.</p>
             <p class="aside">Prefer to ask? Copy the Claude Code skill from the repository with <code>cp -r ~/cc-gui/skills/cc-gui ~/.claude/skills/</code> inside Debian, then tell Claude Code "start cc-gui" or "cc-gui can't reach its server".</p>
           </div>
           <figure class="term"><img src="setup/term-widget.webp" width="720" height="176" loading="lazy" alt="Termux commands that copy the cc-gui widget script into the shortcuts folder."></figure>

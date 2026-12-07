@@ -13,18 +13,29 @@ elif [ -x "$TERMUX_BIN/termux-wake-lock" ]; then
 fi
 
 if [ -n "$PREFIX" ] && [ -d "$PREFIX/var/lib/proot-distro" ] && [ ! -f /etc/debian_version ]; then
-  # Plain Termux. The tmux server here keeps running after the Termux window closes.
-  command -v tmux >/dev/null 2>&1 || pkg install -y tmux
-  if tmux has-session -t cc-gui 2>/dev/null; then
-    echo "cc-gui is already running. Restart it with: tmux kill-session -t cc-gui, then run this script again."
+  # Plain Termux. The server keeps running after the Termux window closes.
+  # This script lives inside Debian's files. Turn its Termux path into the path Debian sees.
+  ROOTFS="$PREFIX/var/lib/proot-distro/installed-rootfs/debian"
+  case "$DIR" in
+    "$ROOTFS"/*) INNER="${DIR#"$ROOTFS"}" ;;
+    *) INNER=/root/cc-gui ;;
+  esac
+  RUN="cd \"$INNER\" && { [ -d web/dist ] || npm run build; } && IS_SANDBOX=1 exec node server/index.js"
+  LOG="$HOME/.cache/cc-gui/server.log"
+  mkdir -p "$(dirname "$LOG")"
+  P0=$(grep -o '"port": *[0-9]*' "$ROOTFS/root/.config/cc-gui/config.json" 2>/dev/null | grep -o '[0-9]*$' || true)
+  if curl -s -m 1 "http://127.0.0.1:${P0:-8787}/api/ping" 2>/dev/null | grep -q ok; then
+    echo "cc-gui is already running."
+  elif command -v tmux >/dev/null 2>&1; then
+    if tmux has-session -t cc-gui 2>/dev/null; then
+      echo "cc-gui is already running. Restart it with: tmux kill-session -t cc-gui, then run this script again."
+    else
+      tmux new-session -d -s cc-gui "proot-distro login debian --shared-tmp -- bash -lc '$RUN'"
+    fi
   else
-    # This script lives inside Debian's files. Turn its Termux path into the path Debian sees.
-    ROOTFS="$PREFIX/var/lib/proot-distro/installed-rootfs/debian"
-    case "$DIR" in
-      "$ROOTFS"/*) INNER="${DIR#"$ROOTFS"}" ;;
-      *) INNER=/root/cc-gui ;;
-    esac
-    tmux new-session -d -s cc-gui "proot-distro login debian --shared-tmp -- bash -lc 'cd \"$INNER\" && { [ -d web/dist ] || npm run build; } && IS_SANDBOX=1 node server/index.js'"
+    # Without tmux in Termux, run it in the background and keep its output in a log.
+    echo "Starting without tmux. The server's output goes to $LOG"
+    nohup proot-distro login debian --shared-tmp -- bash -lc "$RUN" >"$LOG" 2>&1 </dev/null &
   fi
   TOKEN_FILE="$PREFIX/var/lib/proot-distro/installed-rootfs/debian/root/.config/cc-gui/token"
 else

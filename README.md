@@ -176,11 +176,11 @@ After the phone restarts, or after you stop the server, cc-gui needs its server 
 - **One tap:** install [Termux:Widget](https://github.com/termux/termux-widget/releases) from the same place you got Termux, add its widget to your home screen and tap **cc-gui**. It starts the server if needed and opens the app. The install script adds this shortcut. To add it by hand, run this in plain Termux:
 
   ```sh
-  mkdir -p ~/.shortcuts
-  cp /data/data/com.termux/files/usr/var/lib/proot-distro/installed-rootfs/debian/root/cc-gui/scripts/termux-widget-cc-gui ~/.shortcuts/cc-gui
+  mkdir -p ~/.shortcuts/tasks
+  cp /data/data/com.termux/files/usr/var/lib/proot-distro/installed-rootfs/debian/root/cc-gui/scripts/termux-widget-cc-gui ~/.shortcuts/tasks/cc-gui
   ```
 
-- **From Termux:** run `~/.shortcuts/cc-gui`, or the start script from step 8.
+- **From Termux:** run `~/.shortcuts/tasks/cc-gui`, or the start script from step 8.
 - **Automatically:** set up Termux:Boot as in step 11.
 
 The live screen needs adb again after a reboot. Turn on Wireless debugging and run `adb connect` as in step 10.
