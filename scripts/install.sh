@@ -14,7 +14,12 @@ fail () { printf '\n\033[31m%s\033[0m\n' "$*" >&2; exit 1; }
 [ -n "${PREFIX:-}" ] && [ -d "$PREFIX/bin" ] || fail "Run this in Termux on Android."
 [ -f /etc/debian_version ] && fail "You are inside Debian. Type exit to go back to plain Termux, then run this again."
 
-ROOTFS="$PREFIX/var/lib/proot-distro/installed-rootfs/debian"
+# proot-distro 4 keeps Debian in containers/debian/rootfs, older versions in installed-rootfs/debian.
+rootfs () {
+  local d="$PREFIX/var/lib/proot-distro"
+  if [ -d "$d/containers/debian/rootfs/etc" ]; then echo "$d/containers/debian/rootfs"; else echo "$d/installed-rootfs/debian"; fi
+}
+ROOTFS="$(rootfs)"
 REPO="${CC_GUI_REPO:-https://github.com/Arihant25/cc-gui}"
 in_debian () { proot-distro login debian --shared-tmp -- bash -lc "$1"; }
 
@@ -24,6 +29,7 @@ pkg install -y proot-distro tmux curl >/dev/null
 
 say "2/6  Debian (a few minutes the first time)"
 if [ -d "$ROOTFS/etc" ]; then echo "Debian is already installed."; else proot-distro install debian; fi
+ROOTFS="$(rootfs)"
 
 say "3/6  Node, git, tmux, adb and Python inside Debian"
 in_debian 'export DEBIAN_FRONTEND=noninteractive

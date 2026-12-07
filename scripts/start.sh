@@ -15,7 +15,9 @@ fi
 if [ -n "$PREFIX" ] && [ -d "$PREFIX/var/lib/proot-distro" ] && [ ! -f /etc/debian_version ]; then
   # Plain Termux. The server keeps running after the Termux window closes.
   # This script lives inside Debian's files. Turn its Termux path into the path Debian sees.
-  ROOTFS="$PREFIX/var/lib/proot-distro/installed-rootfs/debian"
+  # proot-distro 4 keeps Debian in containers/debian/rootfs, older versions in installed-rootfs/debian.
+  ROOTFS="$PREFIX/var/lib/proot-distro/containers/debian/rootfs"
+  [ -d "$ROOTFS/root" ] || ROOTFS="$PREFIX/var/lib/proot-distro/installed-rootfs/debian"
   case "$DIR" in
     "$ROOTFS"/*) INNER="${DIR#"$ROOTFS"}" ;;
     *) INNER=/root/cc-gui ;;
@@ -37,7 +39,7 @@ if [ -n "$PREFIX" ] && [ -d "$PREFIX/var/lib/proot-distro" ] && [ ! -f /etc/debi
     echo "Starting without tmux. The server's output goes to $LOG"
     nohup proot-distro login debian --shared-tmp -- bash -lc "$RUN" >"$LOG" 2>&1 </dev/null &
   fi
-  TOKEN_FILE="$PREFIX/var/lib/proot-distro/installed-rootfs/debian/root/.config/cc-gui/token"
+  TOKEN_FILE="$ROOTFS/root/.config/cc-gui/token"
 else
   # Inside Debian. This tmux lives as long as the Termux session that runs proot.
   command -v tmux >/dev/null 2>&1 || { echo "tmux is missing. Install it with: apt install tmux"; exit 1; }

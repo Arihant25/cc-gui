@@ -149,9 +149,12 @@ mkdir -p ~/projects</code></pre>
         <li id="s8" class="gstep wide">
           <div class="gstep-copy">
             <h2>Start the server</h2>
-            <p>Type <code>exit</code> to leave Debian, then start the server from plain Termux, so it keeps running in tmux after you close the Termux window.</p>
+            <p>Type <code>exit</code> to leave Debian. Then copy the start command into Termux and run it from plain Termux, so the server keeps running after you close the Termux window. The home screen widget in step 13 runs this same command.</p>
 <pre><code>exit
-/data/data/com.termux/files/usr/var/lib/proot-distro/installed-rootfs/debian/root/cc-gui/scripts/start.sh</code></pre>
+mkdir -p ~/.shortcuts/tasks
+proot-distro login debian -- cat /root/cc-gui/scripts/termux-widget-cc-gui > ~/.shortcuts/tasks/cc-gui
+chmod 700 ~/.shortcuts/tasks/cc-gui
+~/.shortcuts/tasks/cc-gui</code></pre>
             <p>It prints a link with a long token at the end. Long-press the link in Termux and copy it. The token is what lets the app talk to the server, so do not share it.</p>
           </div>
           <figure class="term"><img src="setup/term-start.webp" width="720" height="234" loading="lazy" alt="exit at the Debian prompt, then the start script run from Termux, which prints Open this link in Chrome and a link to 127.0.0.1 port 8787 with a token."></figure>
@@ -208,7 +211,8 @@ adb devices</code></pre>
             <h2>Start at boot and get notifications</h2>
             <p>Both are optional. To start the server when the phone restarts, install Termux:Boot, open it once, then run this in plain Termux:</p>
 <pre><code>mkdir -p ~/.termux/boot
-cp /data/data/com.termux/files/usr/var/lib/proot-distro/installed-rootfs/debian/root/cc-gui/scripts/termux-boot-cc-gui ~/.termux/boot/cc-gui</code></pre>
+proot-distro login debian -- cat /root/cc-gui/scripts/termux-boot-cc-gui > ~/.termux/boot/cc-gui
+chmod 700 ~/.termux/boot/cc-gui</code></pre>
             <p>The app shows its own notifications while it is open in the background. When Android has closed it, the server posts the notification instead, through Termux:API if it is installed, or through adb if step 11 is done. For Termux:API, install the app, then run this in plain Termux:</p>
 <pre><code>pkg install -y termux-api</code></pre>
           </div>
@@ -223,7 +227,8 @@ cp /data/data/com.termux/files/usr/var/lib/proot-distro/installed-rootfs/debian/
             <p>After the phone restarts, or after you stop the server, the app needs its server running again. The easiest way is one tap on your home screen.</p>
             <p>Install <a href="https://github.com/termux/termux-widget/releases">Termux:Widget</a> from the same place you got Termux. Add its widget to your home screen and tap <strong>cc-gui</strong>. It starts the server if it is not running, then opens the app. The install script adds this shortcut. To add it by hand, run this in plain Termux:</p>
 <pre><code>mkdir -p ~/.shortcuts/tasks
-cp /data/data/com.termux/files/usr/var/lib/proot-distro/installed-rootfs/debian/root/cc-gui/scripts/termux-widget-cc-gui ~/.shortcuts/tasks/cc-gui</code></pre>
+proot-distro login debian -- cat /root/cc-gui/scripts/termux-widget-cc-gui > ~/.shortcuts/tasks/cc-gui
+chmod 700 ~/.shortcuts/tasks/cc-gui</code></pre>
             <p>It runs in the background, so no Termux window opens. If the app can't reach the server, read <code>~/.cache/cc-gui/widget.log</code> in Termux, or run <code>~/.shortcuts/tasks/cc-gui</code> there to see what goes wrong. You can also run the start script from step 8. After a reboot the live screen needs adb again, so turn on Wireless debugging and connect as in step 11.</p>
             <p class="aside">Prefer to ask? Copy the Claude Code skill from the repository with <code>cp -r ~/cc-gui/skills/cc-gui ~/.claude/skills/</code> inside Debian, then tell Claude Code "start cc-gui" or "cc-gui can't reach its server".</p>
           </div>

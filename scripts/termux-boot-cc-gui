@@ -1,4 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/sh
 # Optional. Copy to ~/.termux/boot/cc-gui in Termux so the Termux:Boot app starts the server after a restart.
 termux-wake-lock
-exec bash /data/data/com.termux/files/usr/var/lib/proot-distro/installed-rootfs/debian/root/cc-gui/scripts/start.sh
+# proot-distro 4 keeps Debian in containers/debian/rootfs, older versions in installed-rootfs/debian.
+PD=/data/data/com.termux/files/usr/var/lib/proot-distro
+ROOTFS="$PD/containers/debian/rootfs"
+[ -d "$ROOTFS/root" ] || ROOTFS="$PD/installed-rootfs/debian"
+exec bash "$ROOTFS/root/cc-gui/scripts/start.sh"

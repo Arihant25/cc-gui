@@ -113,11 +113,14 @@ This makes Claude Code's status line save your 5-hour and 7-day limits for cc-gu
 
 ### Step 8. Start the server
 
-Leave Debian, then start the server from plain Termux so it keeps running after you close the Termux window:
+Leave Debian, then copy the start command into Termux and run it from plain Termux, so the server keeps running after you close the Termux window. The same command is what the home screen widget runs later.
 
 ```sh
 exit
-/data/data/com.termux/files/usr/var/lib/proot-distro/installed-rootfs/debian/root/cc-gui/scripts/start.sh
+mkdir -p ~/.shortcuts/tasks
+proot-distro login debian -- cat /root/cc-gui/scripts/termux-widget-cc-gui > ~/.shortcuts/tasks/cc-gui
+chmod 700 ~/.shortcuts/tasks/cc-gui
+~/.shortcuts/tasks/cc-gui
 ```
 
 It prints a link that looks like `http://127.0.0.1:8787/#t=6f3a...`. Long-press the link in Termux and copy it.
@@ -162,7 +165,8 @@ Install the Termux:Boot app (see step 1), open it once, then run this in plain T
 
 ```sh
 mkdir -p ~/.termux/boot
-cp /data/data/com.termux/files/usr/var/lib/proot-distro/installed-rootfs/debian/root/cc-gui/scripts/termux-boot-cc-gui ~/.termux/boot/cc-gui
+proot-distro login debian -- cat /root/cc-gui/scripts/termux-boot-cc-gui > ~/.termux/boot/cc-gui
+chmod 700 ~/.termux/boot/cc-gui
 ```
 
 ### Step 12. Notifications when the app is closed (optional)
@@ -177,7 +181,8 @@ After the phone restarts, or after you stop the server, cc-gui needs its server 
 
   ```sh
   mkdir -p ~/.shortcuts/tasks
-  cp /data/data/com.termux/files/usr/var/lib/proot-distro/installed-rootfs/debian/root/cc-gui/scripts/termux-widget-cc-gui ~/.shortcuts/tasks/cc-gui
+  proot-distro login debian -- cat /root/cc-gui/scripts/termux-widget-cc-gui > ~/.shortcuts/tasks/cc-gui
+  chmod 700 ~/.shortcuts/tasks/cc-gui
   ```
 
 - **From Termux:** run `~/.shortcuts/tasks/cc-gui`, or the start script from step 8.

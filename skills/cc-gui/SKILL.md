@@ -5,7 +5,7 @@ description: Set up, start, update or fix cc-gui, the Android app for Claude Cod
 
 # cc-gui
 
-cc-gui is a web app installed from Chrome on an Android phone. It talks to a Node server at `http://127.0.0.1:8787` (or the port in `~/.config/cc-gui/config.json`) that runs Claude Code through the Agent SDK. You are most likely running inside the Debian proot in Termux on that phone. Paths below are as Debian sees them. Plain Termux sees Debian's root folder at `/data/data/com.termux/files/usr/var/lib/proot-distro/installed-rootfs/debian/root`.
+cc-gui is a web app installed from Chrome on an Android phone. It talks to a Node server at `http://127.0.0.1:8787` (or the port in `~/.config/cc-gui/config.json`) that runs Claude Code through the Agent SDK. You are most likely running inside the Debian proot in Termux on that phone. Paths below are as Debian sees them. Plain Termux sees Debian's root folder at `$PREFIX/var/lib/proot-distro/containers/debian/rootfs/root` with proot-distro 4, or `$PREFIX/var/lib/proot-distro/installed-rootfs/debian/root` with older versions.
 
 ## Check the state first
 

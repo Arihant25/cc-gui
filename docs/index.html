@@ -195,8 +195,11 @@ cd ~/cc-gui &amp;&amp; npm install &amp;&amp; npm run build
           </li>
           <li>
             <h3>Start the server and install the app</h3>
-            <p>Type <code>exit</code> to leave Debian, then run the start script from plain Termux. Open the link it prints in Chrome, then tap Add to Home screen.</p>
-<pre><code>/data/data/com.termux/files/usr/var/lib/proot-distro/installed-rootfs/debian/root/cc-gui/scripts/start.sh</code></pre>
+            <p>Type <code>exit</code> to leave Debian, then copy the start command into Termux and run it. Open the link it prints in Chrome, then tap Add to Home screen.</p>
+<pre><code>mkdir -p ~/.shortcuts/tasks
+proot-distro login debian -- cat /root/cc-gui/scripts/termux-widget-cc-gui > ~/.shortcuts/tasks/cc-gui
+chmod 700 ~/.shortcuts/tasks/cc-gui
+~/.shortcuts/tasks/cc-gui</code></pre>
           </li>
         </ol>
         <div class="actions">

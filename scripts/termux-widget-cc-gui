@@ -3,7 +3,10 @@
 # install.sh copies it to ~/.shortcuts/tasks/cc-gui, so it runs in the background without
 # opening a Termux window. You can also run that file from Termux to see its output.
 # What it did last time is in ~/.cache/cc-gui/widget.log.
-ROOTFS=/data/data/com.termux/files/usr/var/lib/proot-distro/installed-rootfs/debian
+# proot-distro 4 keeps Debian in containers/debian/rootfs, older versions in installed-rootfs/debian.
+PD=/data/data/com.termux/files/usr/var/lib/proot-distro
+ROOTFS="$PD/containers/debian/rootfs"
+[ -d "$ROOTFS/root" ] || ROOTFS="$PD/installed-rootfs/debian"
 LOG="$HOME/.cache/cc-gui/widget.log"
 mkdir -p "$(dirname "$LOG")"
 [ -t 1 ] || exec >"$LOG" 2>&1
@@ -13,10 +16,20 @@ PORT=$(grep -o '"port": *[0-9]*' "$ROOTFS/root/.config/cc-gui/config.json" 2>/de
 PORT=${PORT:-8787}
 up () { curl -s -m 2 "http://127.0.0.1:$PORT/api/ping" 2>/dev/null | grep -q ok; }
 
-up || bash "$ROOTFS/root/cc-gui/scripts/start.sh"
+if [ ! -f "$ROOTFS/root/cc-gui/scripts/start.sh" ]; then
+  echo "cc-gui is not installed in Debian. Looked in $ROOTFS/root/cc-gui."
+  exit 1
+fi
+STARTED=
+up || { STARTED=1; bash "$ROOTFS/root/cc-gui/scripts/start.sh"; }
 # Reconnect adb for the live screen, in the background. After a reboot this needs Wireless debugging on.
 proot-distro login debian --shared-tmp -- bash -lc 'adb connect 127.0.0.1:5555' >/dev/null 2>&1 &
 for _ in $(seq 120); do up && break; sleep 1; done
 up && echo "Server is up." || echo "The server did not answer. See $HOME/.cache/cc-gui/server.log, or run this file in Termux."
+# Run in a terminal, print the link with the token, for the first time the app is opened.
+if [ -t 1 ] && [ -z "$STARTED" ] && up && [ -s "$ROOTFS/root/.config/cc-gui/token" ]; then
+  echo "Open this link in Chrome:"
+  echo "http://127.0.0.1:$PORT/#t=$(cat "$ROOTFS/root/.config/cc-gui/token")"
+fi
 # The installed app catches its own link, so this opens the app rather than a tab.
 am start -a android.intent.action.VIEW -d "http://127.0.0.1:$PORT/" >/dev/null 2>&1
