@@ -1,8 +1,8 @@
 // Keeps the app shell available offline. Built assets are cached forever because their names change on every build.
-const SHELL = 'cc-gui-shell-v2'
+const SHELL = 'cc-gui-shell-v4'
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(SHELL).then(c => c.addAll(['/', '/manifest.webmanifest', '/icon-192.png'])).then(() => self.skipWaiting()))
+  e.waitUntil(caches.open(SHELL).then(c => c.addAll(['/', '/manifest.webmanifest', '/icon-192.png', '/fonts/HostGrotesk-Variable.woff2', '/fonts/FragmentMono-Regular.woff2'])).then(() => self.skipWaiting()))
 })
 
 self.addEventListener('activate', e => {

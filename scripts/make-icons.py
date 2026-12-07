@@ -5,8 +5,8 @@ import sys
 import zlib
 
 def png(path, size, pad):
-    bg = (18, 19, 20)
-    fg = (122, 162, 240)
+    bg = (5, 5, 5)
+    fg = (244, 244, 242)
     px = [[bg] * size for _ in range(size)]
     inner = size - 2 * pad
     t = max(2, inner // 9)

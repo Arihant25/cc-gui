@@ -5,15 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>cc-gui · Claude Code as an app on your Android phone</title>
   <meta name="description" content="cc-gui is a free, open-source app for Claude Code on Android. It runs Claude Code through a small server in Termux on the same phone. No computer needed.">
-  <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#121314" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#050505">
   <meta property="og:title" content="cc-gui · Claude Code as an app on your Android phone">
   <meta property="og:description" content="Chat with Claude Code, approve its edits and watch it use your phone. Everything runs on the phone.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://arihant25.github.io/cc-gui/">
   <meta property="og:image" content="https://arihant25.github.io/cc-gui/icon-512.png">
   <link rel="icon" href="icon-192.png">
+  <link rel="preload" href="fonts/HostGrotesk-Variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -30,45 +30,52 @@
   </header>
 
   <main id="main">
-    <section class="hero wrap" aria-labelledby="hero-h">
-      <div class="hero-copy">
-        <h1 id="hero-h">Claude Code, as an app on your Android phone.</h1>
-        <p class="lead">cc-gui is a web app you install from Chrome. It runs Claude Code through a small server in Termux on the same phone, so you can build, fix and ship from your phone with no computer in the loop.</p>
+    <section class="hero" aria-labelledby="hero-h">
+      <div class="horizon" aria-hidden="true"></div>
+      <div class="hero-copy wrap">
+        <h1 id="hero-h">Claude Code,<br><span class="h1-2">in your pocket.</span></h1>
+        <p class="lead">An app for Claude Code that runs entirely on your Android phone. Chat with it, approve its edits and watch it tap through your apps. No computer in the loop.</p>
         <div class="actions">
           <a class="btn btn-primary" href="#setup">Set it up</a>
-          <a class="btn btn-plain" href="https://github.com/Arihant25/cc-gui">View the code on GitHub</a>
+          <a class="btn btn-ghost" href="https://github.com/Arihant25/cc-gui">View on GitHub</a>
         </div>
-        <p class="built">Built from start to finish on a Pixel 6a, with Claude Code running in Termux on the phone. No computer was used.</p>
-        <p class="fine">Free and open source under the MIT license. Needs Termux and a Claude account that can use Claude Code.</p>
       </div>
 
       <figure class="hero-shot">
-        <div class="app" role="img" aria-label="The cc-gui chat screen. A prompt asks Claude to make a greeting friendlier and add a test. Claude reads hello.py, edits it, writes test_hello.py and runs pytest, which exits with 0. A line under the reply shows tokens, cost and time, and the usage limits read 5h 28 percent and 7d 6 percent.">
-          <div class="app-head">
-            <span class="app-back" aria-hidden="true">‹</span>
-            <span class="app-title"><b>demo</b><small>~/projects/demo · $0.48 total</small></span>
-            <span class="app-act">Screen</span>
-            <span class="app-act">Menu</span>
-          </div>
-          <div class="app-body">
-            <p class="who">You</p>
-            <p class="you">Make the greeting friendlier and add a test.</p>
-            <p class="reply">I'll update <code>greet</code> and add a test with pytest.</p>
-            <p class="tool"><span>Read hello.py</span><em class="ok">done</em></p>
-            <p class="tool"><span>Edited hello.py</span><em class="ok">done</em></p>
-            <p class="tool"><span>Wrote test_hello.py</span><em class="ok">done</em></p>
-            <p class="tool"><span>Ran pytest -q · exit 0</span><em class="ok">done</em></p>
-            <p class="reply">The greeting now says <b>Hey</b>, and the new test passes.</p>
-            <p class="cost">48k in · 512 out · $0.21 · 9.4s</p>
-          </div>
-          <div class="app-composer">
-            <p class="limits"><span>5h <i class="bar"><i style="width:28%"></i></i> 28% <span class="dim">(3h16m)</span></span><span>7d <i class="bar"><i style="width:6%"></i></i> 6% <span class="dim">(5d18h)</span></span></p>
-            <p class="comp-top"><span>Prompt</span><span>Mode: <b>Skip approvals</b></span></p>
-            <p class="comp-row"><span class="field"></span><span class="send">Send</span></p>
+        <div class="phone">
+          <div class="app" role="img" aria-label="The cc-gui chat screen. A prompt asks Claude to make a greeting friendlier and add a test. Claude reads hello.py, edits it, writes test_hello.py and runs pytest, which exits with 0. A line under the reply shows tokens, cost and time. Above the prompt, the usage limits read 5h 28 percent and 7d 6 percent, with CPU at 21 percent and RAM at 64 percent.">
+            <div class="app-head">
+              <span class="app-back" aria-hidden="true">‹</span>
+              <span class="app-title"><b>demo</b><small>~/projects/demo · $0.48 total</small></span>
+              <span class="app-act">Screen</span>
+              <span class="app-act">Menu</span>
+            </div>
+            <div class="app-body">
+              <p class="you">Make the greeting friendlier and add a test.</p>
+              <p class="reply">I'll update <code>greet</code> and add a test with pytest.</p>
+              <p class="tool"><span>Read hello.py</span><em class="ok">done</em></p>
+              <p class="tool"><span>Edited hello.py</span><em class="ok">done</em></p>
+              <p class="tool"><span>Wrote test_hello.py</span><em class="ok">done</em></p>
+              <p class="tool"><span>Ran pytest -q · exit 0</span><em class="ok">done</em></p>
+              <p class="reply">The greeting now says <b>Hey</b>, and the new test passes.</p>
+              <p class="cost">48k in · 512 out · $0.21 · 9.4s</p>
+            </div>
+            <div class="app-composer">
+              <p class="limits"><span>5h <i class="bar"><i style="width:28%"></i></i> 28% <span class="dim">(3h16m)</span></span><span>7d <i class="bar"><i style="width:6%"></i></i> 6%</span><span class="dim">CPU 21% · RAM 64%</span></p>
+              <div class="dock">
+                <p class="dock-ph">Ask Claude to build, fix or ship</p>
+                <p class="dock-bar"><span>Image</span><span>Dictate</span><span class="grow"></span><span class="pill">Skip approvals</span><span class="send">Send</span></p>
+              </div>
+            </div>
           </div>
         </div>
-        <figcaption>The chat screen. Every tool call is one line you can tap for its input and output.</figcaption>
+        <figcaption>Every tool call is one line. Tap it for the input and output.</figcaption>
       </figure>
+
+      <div class="wrap built-row">
+        <p class="built">Built from start to finish on a Pixel 6a, with Claude Code running in Termux on the phone. No computer was used.</p>
+        <p class="fine">Free and open source under the MIT license. Needs Termux and a Claude account that can use Claude Code.</p>
+      </div>
     </section>
 
     <section class="band" aria-labelledby="approve-h">
@@ -187,6 +194,7 @@ cd ~/cc-gui &amp;&amp; npm install &amp;&amp; npm run build
   </main>
 
   <footer class="foot">
+    <svg class="wordmark" viewBox="0 0 1000 250" aria-hidden="true" focusable="false"><text x="500" y="218" text-anchor="middle">cc-gui</text></svg>
     <div class="wrap foot-row">
       <p>cc-gui is MIT licensed. It is an independent project, not made or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic.</p>
       <p><a href="https://github.com/Arihant25/cc-gui">Source</a> · <a href="https://github.com/Arihant25/cc-gui/releases">Releases</a> · <a href="https://github.com/Arihant25/cc-gui/blob/main/LICENSE">License</a></p>

@@ -1,49 +1,44 @@
 # Design
 
-The app is a work tool. It looks calm and plain, like a good terminal or a text editor.
+The app is a work tool that should feel good to hold. Ink on paper, or white on black: monochrome surfaces, large tight type, pill controls and hairline edges. Colour is kept for meaning only.
 
 ## Tokens
 
-Every value is a CSS variable in web/src/tokens.css. Components use the variables and nothing else.
+Every value is a CSS variable in web/src/tokens.css. Components use the variables and nothing else. The website in docs/ copies the same values.
 
 ### Colour
 
-| Token | Light | Dark | Use |
+| Token | Dark | Light | Use |
 | --- | --- | --- | --- |
-| --bg | #ffffff | #121314 | page background |
-| --surface | #f2f3f5 | #1d1f21 | sheets, inputs, code |
-| --surface-2 | #e6e8eb | #2a2d30 | pressed rows, tool rows |
-| --border | #80868f | #6b7178 | borders on inputs and sheets (3:1 or more) |
-| --text | #16181b | #e8eaed | body text |
-| --text-2 | #4e555d | #a9afb6 | secondary and meta text (4.5:1 or more) |
-| --accent | #3b6fd8 | #7aa2f0 | the one primary action per screen |
-| --on-accent | #ffffff | #0e1420 | text on the accent |
-| --ok | #1d7a3e | #5cc082 | success only |
-| --wait | #8a5a00 | #e0b050 | waiting only |
-| --err | #c0262d | #f07a7f | errors only |
-| --add-bg / --del-bg | tinted green and red | tinted green and red | diff lines, always with + and - |
+| --bg | #050505 | #fafaf8 | page background |
+| --surface | #101010 | #f0f0ed | sheets, the prompt dock, code, tool rows |
+| --surface-2 / -3 | #1a1a1a / #242424 | #e7e7e3 / #dcdcd7 | user messages, pressed states, quiet buttons |
+| --hairline | white 8% | black 9% | edges that are not controls |
+| --border | #5c5c5c | #8a8a86 | edges of inputs (3:1 or more) |
+| --text | #f4f4f2 | #0b0b0a | body text |
+| --text-2 / -3 | #9b9b98 / #7d7d7a | #575754 / #6b6b67 | secondary and meta text (4.5:1 or more) |
+| --accent | #f4f4f2 | #0b0b0a | the one primary action per screen: a white or black pill |
+| --signal | #ff6a3d | #e8501f | marks on the live phone screen only |
+| --ok / --wait / --err | green / amber / red | darker versions | status only, always with a word |
 
-The theme follows the system setting through prefers-color-scheme.
-Text never sits on a gradient.
+There is no blue and no brand hue. The accent is the ink colour itself.
+The theme follows the system. Settings has a System, Light and Dark switch, stored in localStorage and applied as data-theme on the root element.
 
 ### Type
 
-The interface uses the system font (Roboto on Android). Code uses ui-monospace. No fonts are downloaded.
+Host Grotesk and Fragment Mono (SIL Open Font License), shipped in web/public/fonts and docs/fonts. Titles use weight 600 and -0.02em tracking. The website's display type uses weight 500 and about -0.05em tracking.
 
 | Token | Size / weight | Use |
 | --- | --- | --- |
 | --fs-title | 17 / 600 | screen titles |
-| --fs-body | 15 / 400, line height 1.5 | chat text |
+| --fs-body | 15 / 400, line height 1.55 | chat text |
 | --fs-2 | 13 / 400 | secondary text |
 | --fs-meta | 12 / 400 | meta lines |
 
-Headings never skip a level.
-
 ### Shape and space
 
-Inputs and buttons have an 8px radius (--r-control). Sheets and panels have a 12px radius (--r-panel). There are no other radii.
-Spacing uses steps of 4px (--s1 4px, --s2 8px, --s3 12px, --s4 16px, --s6 24px, --s8 32px).
-Touch targets are at least 48 by 48 dp (--tap 48px).
+Buttons, chips and toggles are pills (--r-pill). Inputs, code and tool rows have a 14px radius (--r-control). Sheets and the prompt dock have a 24px radius (--r-panel). User messages are bubbles with one tight corner.
+Spacing uses steps of 4px. Touch targets are at least 48 by 48 dp (--tap 48px).
 
 ### Motion
 
@@ -53,9 +48,9 @@ With prefers-reduced-motion the app has no motion at all.
 ## Do not use
 
 - Cards inside cards. A message is text on the background, not a card.
-- A thin border paired with a wide, soft shadow. Use a border or a flat change of surface colour.
+- Shadows. Use a hairline or a flat change of surface colour.
 - Coloured side borders on panels or messages.
-- Gradients, glows and the beige and cream "AI" palette.
+- Coloured gradients, the beige and cream "AI" palette, and blue or purple accents. The only gradients are the fade behind the prompt dock and, on the website, one soft neutral glow behind the hero phone.
 - Italic serif headings, eyebrow chips such as "New", and numbered section labels such as "01".
 - A grid of icon tiles to explain features.
 - A pulsing dot, shimmer or "thinking" animation. The status line shows the real current step in words.
@@ -75,14 +70,13 @@ With prefers-reduced-motion the app has no motion at all.
 
 ## Website
 
-The site in docs/ uses the same colours, radii and spacing as the app. It adds a rule colour (--rule, #d9dce0 light and #2f3236 dark) for section lines that are not controls. Its type sizes are larger because it is read, not worked in.
+The site in docs/ uses the same colours, fonts and radii as the app and follows the system theme. Its type is much larger because it is read, not worked in. The hero is centred: a display heading whose second line is a quieter grey, a lead line, two pill buttons, and a framed phone with a soft neutral glow on the horizon behind it. The footer ends with a large faded wordmark.
 
 | Token | Size / weight | Use |
 | --- | --- | --- |
-| --fs-display | 34 to 52px / 700 | the one page heading |
-| --fs-h2 | 24 to 32px / 700 | section headings |
-| --fs-h3 | 18px / 650 | setup step headings |
-| --fs-lead | 19px / 400 | the line under the page heading |
+| --fs-display | 48 to 120px / 500, -0.055em | the one page heading |
+| --fs-h2 | 32 to 56px / 500, -0.045em | section headings |
+| --fs-lead | 18 to 21px / 400 | the line under the page heading |
 | --fs-body | 17px / 400, line height 1.6 | body text |
 | --fs-small | 14px / 400 | captions and fine print |
 

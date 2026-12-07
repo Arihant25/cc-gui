@@ -6,6 +6,7 @@ import { Header } from '../components/Header.jsx'
 import { Field } from '../components/Field.jsx'
 import { Button } from '../components/Button.jsx'
 import { ConnBanner } from '../components/Banner.jsx'
+import { getTheme, setTheme } from '../theme.js'
 
 export function Settings () {
   const s = useStore()
@@ -39,6 +40,7 @@ export function Settings () {
       <Header title="Settings" onBack={() => go(s.chat.cwd ? 'chat' : 'projects')} />
       <ConnBanner />
       <div class="scroll">
+        <Appearance />
         {cfg && (
           <form class="pad stack" onSubmit={save}>
             <Field id="roots" label="Project folders, one per line" multiline rows={3} value={roots} onInput={e => setRoots(e.currentTarget.value)} autocapitalize="off" spellcheck={false} />
@@ -52,6 +54,23 @@ export function Settings () {
         )}
         {cfg && <Snippets />}
       </div>
+    </div>
+  )
+}
+
+const THEMES = [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]
+
+function Appearance () {
+  const [theme, set] = useState(getTheme())
+  return (
+    <div class="pad stack">
+      <h2 id="theme-h">Theme</h2>
+      <div class="segmented" role="radiogroup" aria-labelledby="theme-h">
+        {THEMES.map(([v, label]) => (
+          <button key={v} type="button" role="radio" aria-checked={theme === v} class={'seg' + (theme === v ? ' on' : '')} onClick={() => { setTheme(v); set(v) }}>{label}</button>
+        ))}
+      </div>
+      <p class="meta">System follows your phone's light or dark setting.</p>
     </div>
   )
 }

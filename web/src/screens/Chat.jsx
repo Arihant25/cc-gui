@@ -187,30 +187,30 @@ function Composer ({ chat, mode, onMode, attachments, snippets, draftVersion }) 
       )}
       {busy && <p class="meta" role="status">{busy}</p>}
       {error && <p class="msg-error" role="alert">{error}</p>}
-      <div class="composer-top">
-        <label for="prompt">Prompt</label>
-        <span class="composer-tools">
-          <Button kind="quiet" small onClick={() => fileInput.current.click()}>Attach image</Button>
-          {Speech && <Button kind="quiet" small onClick={dictate} aria-pressed={listening}>{listening ? 'Stop dictation' : 'Dictate'}</Button>}
-          <button type="button" class="mode-label" onClick={onMode} aria-label={`Mode is ${modeLabel(mode)}. Change mode or model`}>
-            Mode: <strong>{modeLabel(mode)}</strong>
-          </button>
-        </span>
-        <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={onFiles} />
-      </div>
-      <div class="composer-row">
+      <div class="dock">
+        <label for="prompt" class="sr-only">Prompt</label>
         <textarea
           id="prompt"
           ref={ta}
-          class="input"
+          class="dock-input"
           rows={1}
+          placeholder="Ask Claude to build, fix or ship"
           value={text}
           onInput={e => update(e.currentTarget.value)}
           onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit() } }}
         />
-        {chat.running
-          ? <Button kind="primary" onClick={interrupt}>Stop</Button>
-          : <Button kind="primary" onClick={submit} disabled={!text.trim()}>Send</Button>}
+        <div class="dock-bar">
+          <Button kind="quiet" small onClick={() => fileInput.current.click()} aria-label="Attach image">Image</Button>
+          {Speech && <Button kind="quiet" small onClick={dictate} aria-pressed={listening}>{listening ? 'Stop' : 'Dictate'}</Button>}
+          <span class="spacer" />
+          <button type="button" class="mode-label" onClick={onMode} aria-label={`Mode is ${modeLabel(mode)}. Change mode or model`}>
+            <strong>{modeLabel(mode)}</strong>
+          </button>
+          {chat.running
+            ? <Button kind="primary" small onClick={interrupt}>Stop</Button>
+            : <Button kind="primary" small onClick={submit} disabled={!text.trim()}>Send</Button>}
+        </div>
+        <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={onFiles} />
       </div>
     </div>
   )

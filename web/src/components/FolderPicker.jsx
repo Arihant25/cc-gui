@@ -36,7 +36,7 @@ export function FolderPicker ({ start, onPick, onClose }) {
           <li><Row title="Up one folder" sub={<MiddleText text={homeShort(dir.parent)} />} onClick={() => load(dir.parent)} /></li>
         )}
         {dir && dir.folders.map(f => (
-          <li key={f.path}><Row title={f.name} onClick={() => load(f.path)} /></li>
+          <li key={f.path}><Row title={f.name} end="›" onClick={() => load(f.path)} /></li>
         ))}
       </ul>
       {dir && dir.folders.length === 0 && <p class="empty">No folders in here.</p>}

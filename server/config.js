@@ -11,11 +11,7 @@ const DEFAULTS = {
   roots: ['~/projects'],
   model: '',
   adbSerial: '',
-  snippets: [
-    { name: 'Status', text: 'What is the state of this project? List what changed recently.' },
-    { name: '/compact', text: '/compact' },
-    { name: '/cost', text: '/cost' }
-  ]
+  snippets: []
 }
 
 export function expandHome (p) {

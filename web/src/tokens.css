@@ -1,40 +1,64 @@
 /* Every colour, size, radius and duration in the app comes from these variables. */
-:root {
-  --bg: #ffffff;
-  --surface: #f2f3f5;
-  --surface-2: #e6e8eb;
-  --border: #80868f;
-  --text: #16181b;
-  --text-2: #4e555d;
-  --accent: #3b6fd8;
-  --accent-press: #2f5cb8;
-  --on-accent: #ffffff;
-  --ok: #1d7a3e;
-  --wait: #8a5a00;
-  --err: #c0262d;
-  --add-bg: #e3f4e8;
-  --add-text: #14532d;
-  --del-bg: #fbe5e6;
-  --del-text: #7f1d1d;
-  --code-kw: #8b2bb9;
-  --code-str: #1d6b35;
-  --code-num: #9a4d00;
-  --code-com: #5f6670;
-  --code-fn: #2556b8;
-  --scrim: rgb(0 0 0 / 0.4);
+@font-face {
+  font-family: "Host Grotesk";
+  src: url("/fonts/HostGrotesk-Variable.woff2") format("woff2");
+  font-weight: 300 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fragment Mono";
+  src: url("/fonts/FragmentMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
 
-  --font-ui: system-ui, Roboto, "Segoe UI", sans-serif;
-  --font-code: ui-monospace, "Roboto Mono", "Droid Sans Mono", monospace;
+:root {
+  color-scheme: dark;
+
+  /* Ink on black. White is the only accent. Colour is kept for status and diffs. */
+  --bg: #050505;
+  --surface: #101010;
+  --surface-2: #1a1a1a;
+  --surface-3: #242424;
+  --hairline: rgb(255 255 255 / 0.08);
+  --border: #5c5c5c;
+  --text: #f4f4f2;
+  --text-2: #9b9b98;
+  --text-3: #7d7d7a;
+  --accent: #f4f4f2;
+  --accent-press: #cfcfcc;
+  --on-accent: #050505;
+  --signal: #ff6a3d;
+  --ok: #7dd3a0;
+  --wait: #f0c060;
+  --err: #ff7b72;
+  --add-bg: #0f2a1a;
+  --add-text: #b9ecc9;
+  --del-bg: #33140f;
+  --del-text: #ffc6bd;
+  --code-kw: #ffb38a;
+  --code-str: #b9dfa0;
+  --code-num: #f0c674;
+  --code-com: #6f6f6c;
+  --code-fn: #ffffff;
+  --scrim: rgb(0 0 0 / 0.7);
+  --veil: rgb(5 5 5 / 0.8);
+  --strong: #ffffff;
+
+  --font-ui: "Host Grotesk", system-ui, Roboto, sans-serif;
+  --font-code: "Fragment Mono", ui-monospace, "Roboto Mono", monospace;
   --fs-title: 17px;
   --fw-title: 600;
   --fs-body: 15px;
-  --lh-body: 1.5;
+  --lh-body: 1.55;
   --fs-2: 13px;
   --fs-meta: 12px;
   --lh-tight: 1.35;
+  --track-title: -0.02em;
 
-  --r-control: 8px;
-  --r-panel: 12px;
+  --r-pill: 999px;
+  --r-control: 14px;
+  --r-panel: 24px;
 
   --s1: 4px;
   --s2: 8px;
@@ -49,36 +73,77 @@
   --line: 1px;
 
   --t-press: 150ms;
-  --t-sheet: 200ms;
+  --t-sheet: 220ms;
   --press-scale: 0.96;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #121314;
-    --surface: #1d1f21;
-    --surface-2: #2a2d30;
-    --border: #6b7178;
-    --text: #e8eaed;
-    --text-2: #a9afb6;
-    --accent: #7aa2f0;
-    --accent-press: #93b4f3;
-    --on-accent: #0e1420;
-    --ok: #5cc082;
-    --wait: #e0b050;
-    --err: #f07a7f;
-    --add-bg: #15301f;
-    --add-text: #b5e8c6;
-    --del-bg: #3a1a1c;
-    --del-text: #f6c2c4;
-    --code-kw: #d39af0;
-    --code-str: #8fd19e;
-    --code-num: #f0b072;
-    --code-com: #8d949c;
-    --code-fn: #8fb3f5;
-    --scrim: rgb(0 0 0 / 0.6);
+/* Light theme: on with the system setting, unless Settings picks Dark, or always with Light. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --bg: #fafaf8;
+    --surface: #f0f0ed;
+    --surface-2: #e7e7e3;
+    --surface-3: #dcdcd7;
+    --hairline: rgb(0 0 0 / 0.09);
+    --border: #8a8a86;
+    --text: #0b0b0a;
+    --text-2: #575754;
+    --text-3: #6b6b67;
+    --accent: #0b0b0a;
+    --accent-press: #333331;
+    --on-accent: #fafaf8;
+    --signal: #e8501f;
+    --ok: #1d7a45;
+    --wait: #8a5a00;
+    --err: #ad2f20;
+    --add-bg: #e1f3e6;
+    --add-text: #14532d;
+    --del-bg: #fbe4df;
+    --del-text: #7f1d14;
+    --code-kw: #a8461a;
+    --code-str: #2f6b1f;
+    --code-num: #8a5a00;
+    --code-com: #6b6b67;
+    --code-fn: #0b0b0a;
+    --scrim: rgb(0 0 0 / 0.35);
+    --veil: rgb(250 250 248 / 0.8);
+    --strong: #000000;
   }
 }
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #fafaf8;
+  --surface: #f0f0ed;
+  --surface-2: #e7e7e3;
+  --surface-3: #dcdcd7;
+  --hairline: rgb(0 0 0 / 0.09);
+  --border: #8a8a86;
+  --text: #0b0b0a;
+  --text-2: #575754;
+  --text-3: #6b6b67;
+  --accent: #0b0b0a;
+  --accent-press: #333331;
+  --on-accent: #fafaf8;
+  --signal: #e8501f;
+  --ok: #1d7a45;
+  --wait: #8a5a00;
+  --err: #ad2f20;
+  --add-bg: #e1f3e6;
+  --add-text: #14532d;
+  --del-bg: #fbe4df;
+  --del-text: #7f1d14;
+  --code-kw: #a8461a;
+  --code-str: #2f6b1f;
+  --code-num: #8a5a00;
+  --code-com: #6b6b67;
+  --code-fn: #0b0b0a;
+  --scrim: rgb(0 0 0 / 0.35);
+  --veil: rgb(250 250 248 / 0.8);
+  --strong: #000000;
+}
+:root[data-theme="dark"] { color-scheme: dark; }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
