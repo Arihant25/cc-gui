@@ -200,6 +200,7 @@ function Composer ({ chat, mode, onMode, attachments, snippets, draftVersion }) 
     if (sendPrompt(text)) update('')
   }
   const waiting = /approval/i.test(chat.step)
+  const canSend = !!text.trim() || attachments.length > 0
 
   const onFiles = async e => {
     const files = [...e.currentTarget.files]
@@ -275,9 +276,9 @@ function Composer ({ chat, mode, onMode, attachments, snippets, draftVersion }) 
           <button type="button" class="mode-label" onClick={onMode} aria-label={`Mode is ${modeLabel(mode)}. Change mode or model`}>
             <strong>{modeLabel(mode)}</strong>
           </button>
-          {chat.running && <Button kind={text.trim() ? 'quiet' : 'primary'} small icon="stop" onClick={interrupt} disabled={chat.stopping}>{chat.stopping ? 'Stopping' : 'Stop'}</Button>}
-          {(!chat.running || text.trim()) && (
-            <Button kind="primary" small icon={chat.running || (chat.queue || []).length ? 'queue' : 'send'} onClick={submit} disabled={!text.trim()}>{chat.running || (chat.queue || []).length ? 'Queue' : 'Send'}</Button>
+          {chat.running && <Button kind={canSend ? 'quiet' : 'primary'} small icon="stop" onClick={interrupt} disabled={chat.stopping}>{chat.stopping ? 'Stopping' : 'Stop'}</Button>}
+          {(!chat.running || canSend) && (
+            <Button kind="primary" small icon={chat.running || (chat.queue || []).length ? 'queue' : 'send'} onClick={submit} disabled={!canSend}>{chat.running || (chat.queue || []).length ? 'Queue' : 'Send'}</Button>
           )}
         </div>
         <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={onFiles} />

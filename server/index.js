@@ -226,7 +226,10 @@ function settlePermission (requestId, decision, note) {
 function startRun (msg) {
   const cwd = path.resolve(expandHome(String(msg.cwd || '')))
   if (!msg.cwd || !isDir(cwd)) return { error: `The folder ${msg.cwd || '(none)'} does not exist. Pick another project.` }
-  const text = String(msg.text || '').trim()
+  // A prompt can be only images. Claude Code still needs some text, so say what to do with them.
+  const hasImages = Array.isArray(msg.attachments) && msg.attachments.length > 0
+  const shown = String(msg.text || '').trim()
+  const text = shown || (hasImages ? 'Look at the attached image.' : '')
   if (!text) return { error: 'The prompt is empty.' }
   for (const r of runs.values()) {
     if (r.chatId === msg.chatId) return { error: 'This chat is already running. Tap Stop first.' }
@@ -241,10 +244,10 @@ function startRun (msg) {
     startedAt: Date.now(),
     step: 'Starting Claude Code',
     stepSince: Date.now(),
-    text
+    text: shown
   }
   runs.set(run.id, run)
-  record({ type: 'turn_start', runId: run.id, chatId: run.chatId, cwd, mode: run.mode, text, attachments: Array.isArray(msg.attachments) ? msg.attachments.map(String).slice(0, 20) : [] })
+  record({ type: 'turn_start', runId: run.id, chatId: run.chatId, cwd, mode: run.mode, text: shown, attachments: Array.isArray(msg.attachments) ? msg.attachments.map(String).slice(0, 20) : [] })
   const emit = runEmitter(run)
   run.handle = startTurn({
     text,

@@ -495,7 +495,8 @@ export function openSession (s) {
 export function sendPrompt (text) {
   const attachments = state.attachments.slice()
   text = text.trim()
-  if (!text) return false
+  // Images alone are a prompt too.
+  if (!text && !attachments.length) return false
   const c = state.chat
   if (c.running || (c.queue || []).length) {
     setChat({ queue: [...(c.queue || []), { id: uid(), text, attachments }] })
