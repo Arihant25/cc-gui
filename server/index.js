@@ -14,6 +14,8 @@ const HOST = '127.0.0.1'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DIST = path.join(ROOT, 'web', 'dist')
 const MAX_EVENTS = 2000
+// Changes on every start, so the app can tell that the server restarted and its seq numbers began again.
+const BOOT_ID = crypto.randomUUID()
 
 let config = loadConfig()
 const PORT = Number(process.env.CC_GUI_PORT || config.port || 8787)
@@ -262,9 +264,10 @@ function onMessage (ws, raw, isBinary) {
     case 'hello': {
       const last = Number(msg.lastSeq) || 0
       const first = log.length ? log[0].seq : seq + 1
-      const gap = last > 0 && last < first - 1
+      const gap = last > 0 && (msg.bootId !== BOOT_ID || last < first - 1)
       reply({
         type: 'welcome',
+        bootId: BOOT_ID,
         seq,
         gap,
         runs: [...runs.values()].map(runSummary),

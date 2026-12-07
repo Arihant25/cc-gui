@@ -100,7 +100,7 @@ export function connect () {
     opened = true
     retryDelay = 1000
     set({ conn: 'open' })
-    send({ type: 'hello', lastSeq: state.lastSeq })
+    send({ type: 'hello', lastSeq: state.lastSeq, bootId })
   }
   sock.onmessage = e => {
     if (typeof e.data !== 'string') {
@@ -214,12 +214,18 @@ function onMessage (msg) {
 }
 
 let replaying = false
+let bootId = null
 
 async function onWelcome (msg) {
   set({ fallback: !!msg.fallback })
   const chat = state.chat
   const fresh = state.lastSeq === 0 || msg.gap
+  bootId = msg.bootId
   const active = msg.runs.find(r => r.chatId === chat.chatId)
+  if (!active && chat.running) {
+    // The server has no turn for this chat, for example because it restarted mid-turn.
+    setChat(c => ({ running: false, runId: null, step: '', items: [...c.items, { kind: 'error', text: 'This turn stopped because the server restarted. Send the prompt again.' }] }))
+  }
   if (fresh) {
     state.lastSeq = msg.seq
     if (chat.sessionId) await loadHistory(chat.sessionId, active ? active.text : null)
@@ -228,8 +234,6 @@ async function onWelcome (msg) {
       replaying = true
       send({ type: 'replay', runId: active.runId })
       setTimeout(() => { replaying = false }, 1500)
-    } else if (chat.running) {
-      setChat({ running: false, runId: null, step: '' })
     }
   }
   set({ pending: msg.pending.filter(p => p.chatId === state.chat.chatId) })
