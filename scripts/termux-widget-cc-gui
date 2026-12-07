@@ -9,8 +9,7 @@ ROOTFS="$PD/containers/debian/rootfs"
 [ -d "$ROOTFS/root" ] || ROOTFS="$PD/installed-rootfs/debian"
 LOG="$HOME/.cache/cc-gui/widget.log"
 mkdir -p "$(dirname "$LOG")"
-[ -t 1 ] || exec >"$LOG" 2>&1
-date
+[ -t 1 ] || { exec >"$LOG" 2>&1; date; }
 
 PORT=$(grep -o '"port": *[0-9]*' "$ROOTFS/root/.config/cc-gui/config.json" 2>/dev/null | grep -o '[0-9]*$' || true)
 PORT=${PORT:-8787}

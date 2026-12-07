@@ -157,7 +157,7 @@ chmod 700 ~/.shortcuts/tasks/cc-gui
 ~/.shortcuts/tasks/cc-gui</code></pre>
             <p>It prints a link with a long token at the end. Long-press the link in Termux and copy it. The token is what lets the app talk to the server, so do not share it.</p>
           </div>
-          <figure class="term"><img src="setup/term-start.webp" width="720" height="234" loading="lazy" alt="exit at the Debian prompt, then the start script run from Termux, which prints Open this link in Chrome and a link to 127.0.0.1 port 8787 with a token."></figure>
+          <figure class="term"><img src="setup/term-start.webp" width="720" height="287" loading="lazy" alt="exit at the Debian prompt, then Termux commands that copy the cc-gui start script into the shortcuts folder and run it. It prints Open this link in Chrome and a link to 127.0.0.1 port 8787 with a token."></figure>
         </li>
 
         <li id="s9" class="gstep">
@@ -217,7 +217,7 @@ chmod 700 ~/.termux/boot/cc-gui</code></pre>
 <pre><code>pkg install -y termux-api</code></pre>
           </div>
           <div class="term-pair">
-            <figure class="term"><img src="setup/term-boot.webp" width="720" height="176" loading="lazy" alt="Termux commands that make the boot folder and copy the cc-gui boot script into it."></figure>
+            <figure class="term"><img src="setup/term-boot.webp" width="720" height="171" loading="lazy" alt="Termux commands that make the boot folder and copy the cc-gui boot script into it."></figure>
             <figure class="term"><img src="setup/term-api.webp" width="720" height="88" loading="lazy" alt="pkg install termux-api typed at the Termux prompt."></figure>
           </div>
         </li>
@@ -232,7 +232,7 @@ chmod 700 ~/.shortcuts/tasks/cc-gui</code></pre>
             <p>It runs in the background, so no Termux window opens. If the app can't reach the server, read <code>~/.cache/cc-gui/widget.log</code> in Termux, or run <code>~/.shortcuts/tasks/cc-gui</code> there to see what goes wrong. You can also run the start script from step 8. After a reboot the live screen needs adb again, so turn on Wireless debugging and connect as in step 11.</p>
             <p class="aside">Prefer to ask? Copy the Claude Code skill from the repository with <code>cp -r ~/cc-gui/skills/cc-gui ~/.claude/skills/</code> inside Debian, then tell Claude Code "start cc-gui" or "cc-gui can't reach its server".</p>
           </div>
-          <figure class="term"><img src="setup/term-widget.webp" width="720" height="176" loading="lazy" alt="Termux commands that copy the cc-gui widget script into the shortcuts folder."></figure>
+          <figure class="term"><img src="setup/term-widget.webp" width="720" height="171" loading="lazy" alt="Termux commands that copy the cc-gui widget script into the shortcuts folder."></figure>
         </li>
       </ol>
     </section>
