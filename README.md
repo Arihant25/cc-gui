@@ -36,7 +36,7 @@ The server binds to 127.0.0.1 only and hosts the built app from `web/dist`. Ever
 ```sh
 proot-distro login debian
 apt install -y tmux git nodejs npm
-git clone https://github.com/arihanttr/cc-gui ~/cc-gui
+git clone https://github.com/Arihant25/cc-gui ~/cc-gui
 cd ~/cc-gui
 npm install
 npm run build
