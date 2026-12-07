@@ -1,19 +1,25 @@
-import { useEffect, useState } from 'preact/hooks'
-import { call } from '../store.js'
+import { useEffect, useRef, useState } from 'preact/hooks'
+import { call, makeFolder, deleteFolder } from '../store.js'
 import { Sheet } from './Sheet.jsx'
 import { Button } from './Button.jsx'
 import { Row } from './Row.jsx'
+import { Field } from './Field.jsx'
 import { MiddleText } from './MiddleText.jsx'
-import { homeShort } from '../util.js'
+import { homeShort, baseName } from '../util.js'
 
-// Browse the phone's folders through the server and pick one to work in.
+// Browse the phone's folders through the server, make or delete one, and pick one to work in.
 export function FolderPicker ({ start, onPick, onClose }) {
   const [dir, setDir] = useState(null)
   const [error, setError] = useState('')
   const [hidden, setHidden] = useState(false)
+  const [action, setAction] = useState(null) // 'new' | 'delete'
+  const [name, setName] = useState('')
+  const [busy, setBusy] = useState(false)
+  const nameInput = useRef(null)
 
   const load = async (p, h = hidden) => {
     setError('')
+    setAction(null)
     try {
       setDir(await call('folders', { path: p, hidden: h }))
     } catch (e) {
@@ -26,15 +32,68 @@ export function FolderPicker ({ start, onPick, onClose }) {
   }
 
   useEffect(() => { load(start || '~') }, [])
+  useEffect(() => { if (action === 'new' && nameInput.current) nameInput.current.focus() }, [action])
+
+  const create = async e => {
+    e.preventDefault()
+    if (!name.trim() || busy) return
+    setBusy(true)
+    setError('')
+    try {
+      const made = await makeFolder(dir.path, name)
+      setName('')
+      await load(made.path)
+    } catch (err) {
+      setError(err.message)
+    }
+    setBusy(false)
+  }
+
+  const remove = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      const gone = await deleteFolder(dir.path)
+      await load(gone.parent)
+    } catch (err) {
+      setError(err.message)
+      setAction(null)
+    }
+    setBusy(false)
+  }
+
+  const footer = action === 'delete'
+    ? (
+      <div class="picker-confirm">
+        <p>Delete <strong>{baseName(dir.path)}</strong> and everything in it? This can't be undone.</p>
+        <div class="picker-actions">
+          <Button kind="quiet" onClick={() => setAction(null)}>Cancel</Button>
+          <Button kind="danger" disabled={busy} onClick={remove}>Delete folder</Button>
+        </div>
+      </div>
+      )
+    : <Button kind="primary" disabled={!dir} onClick={() => onPick(dir.path)}>Open this folder</Button>
 
   return (
     <Sheet
       title="Pick a folder"
       meta={dir ? <MiddleText text={homeShort(dir.path)} /> : 'Loading'}
       onClose={onClose}
-      footer={<Button kind="primary" disabled={!dir} onClick={() => onPick(dir.path)}>Open this folder</Button>}
+      footer={footer}
     >
       {error && <p class="msg-error" role="alert">{error}</p>}
+      {dir && action !== 'delete' && (
+        <div class="picker-actions">
+          <Button kind="quiet" small aria-expanded={action === 'new'} onClick={() => setAction(action === 'new' ? null : 'new')}>New folder</Button>
+          {dir.parent && <Button kind="quiet" small onClick={() => setAction('delete')}>Delete this folder</Button>}
+        </div>
+      )}
+      {action === 'new' && (
+        <form class="picker-new" onSubmit={create}>
+          <Field id="new-folder" label={`New folder in ${baseName(dir.path) || '/'}`} inputRef={nameInput} value={name} onInput={e => setName(e.currentTarget.value)} autocapitalize="off" autocomplete="off" spellcheck={false} />
+          <Button kind="primary" small type="submit" disabled={!name.trim() || busy}>Create</Button>
+        </form>
+      )}
       <ul class="list">
         {dir && dir.parent && (
           <li><Row title="Up one folder" sub={<MiddleText text={homeShort(dir.parent)} />} onClick={() => load(dir.parent)} /></li>

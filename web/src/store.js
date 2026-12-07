@@ -1,6 +1,6 @@
 // App state, the socket to the server, and the actions the screens call.
 import { useEffect, useState } from 'preact/hooks'
-import { DEFAULT_MODE, uid, toolLabel, costLine } from './util.js'
+import { DEFAULT_MODE, uid, toolLabel, costLine, splitAttached } from './util.js'
 
 const TOKEN_KEY = 'cc-gui.token'
 const CHAT_KEY = 'cc-gui.chat'
@@ -300,7 +300,7 @@ async function loadHistory (sessionId, cutAtPrompt) {
   setChat({ loading: true })
   try {
     const h = await call('session_history', { sessionId })
-    let items = h.items
+    let items = h.items.map(it => (it.kind === 'user' ? { ...it, ...splitAttached(it.text) } : it))
     if (cutAtPrompt) {
       // The running turn comes back through replay, so drop its part of the file.
       for (let i = items.length - 1; i >= 0; i--) {
@@ -329,7 +329,7 @@ function applyEvent (ev) {
   switch (ev.type) {
     case 'turn_start': {
       const last = items[items.length - 1]
-      if (!(last && last.kind === 'user' && last.text === ev.text)) items.push({ kind: 'user', text: ev.text })
+      if (!(last && last.kind === 'user' && last.text === ev.text)) items.push({ kind: 'user', text: ev.text, images: ev.attachments || [] })
       setChat({ items, runId: ev.runId, running: true, startedAt: ev.ts, step: 'Starting Claude Code' })
       return
     }
@@ -462,8 +462,7 @@ export function sendPrompt (text) {
     setChat({ items: [...c.items, { kind: 'error', text: "Can't reach the server. Run scripts/start.sh in Termux, then tap Retry." }] })
     return false
   }
-  const shown = attachments.length ? text + '\n\nAttached files:\n' + attachments.map(p => '- ' + p).join('\n') : text
-  setChat({ items: [...c.items, { kind: 'user', text: shown }], running: true, startedAt: Date.now(), step: 'Starting Claude Code' })
+  setChat({ items: [...c.items, { kind: 'user', text, images: attachments }], running: true, startedAt: Date.now(), step: 'Starting Claude Code' })
   set({ attachments: [] })
   askNotifyPermission()
   return true
@@ -512,7 +511,31 @@ export async function attachImage (file) {
     r.readAsDataURL(file)
   })
   const saved = await call('upload', { cwd: state.chat.cwd, name: file.name, type: file.type, data })
+  images.set(state.chat.cwd + '\0' + saved.path, Promise.resolve(URL.createObjectURL(file)))
   set({ attachments: [...state.attachments, saved.path] })
+}
+
+// Attached images, fetched once per project and path and kept as blob URLs.
+const images = new Map()
+export function imageUrl (cwd, rel) {
+  const key = cwd + '\0' + rel
+  if (!images.has(key)) {
+    const p = call('image', { cwd, path: rel }).then(r => {
+      const bytes = Uint8Array.from(atob(r.data), ch => ch.charCodeAt(0))
+      return URL.createObjectURL(new Blob([bytes], { type: r.type }))
+    })
+    p.catch(() => images.delete(key))
+    images.set(key, p)
+  }
+  return images.get(key)
+}
+
+export function makeFolder (parent, name) {
+  return call('make_folder', { parent, name })
+}
+
+export function deleteFolder (p) {
+  return call('delete_folder', { path: p })
 }
 
 export function removeAttachment (p) {

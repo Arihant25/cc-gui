@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { useStore, go, newChat, sendPrompt, interrupt, answerPermission, setMode, setModel, setDraft, state, attachImage, removeAttachment, setScreen, insertIntoDraft } from '../store.js'
+import { useStore, go, newChat, sendPrompt, interrupt, answerPermission, setMode, setModel, setDraft, state, attachImage, removeAttachment, setScreen, insertIntoDraft, imageUrl } from '../store.js'
 import { Limits } from '../components/Limits.jsx'
 import { ScreenView } from '../components/ScreenView.jsx'
 import { Header } from '../components/Header.jsx'
@@ -81,7 +81,8 @@ function Item ({ item, cwd, reply, onOpen }) {
       return (
         <div class="msg-user">
           <div class="who meta">You</div>
-          <div class="text">{item.text}</div>
+          {item.images && item.images.length > 0 && <ImageStrip cwd={cwd} paths={item.images} />}
+          {item.text && <div class="text">{item.text}</div>}
         </div>
       )
     case 'text':
@@ -108,6 +109,42 @@ function Item ({ item, cwd, reply, onOpen }) {
       return <div class="msg-error" role="alert">{item.text}</div>
   }
   return null
+}
+
+// Images sent with a prompt, in a row that scrolls sideways. Tap one to see it full size.
+function ImageStrip ({ cwd, paths, onRemove }) {
+  const [big, setBig] = useState(null)
+  return (
+    <>
+      <ul class="img-strip" aria-label="Attached images">
+        {paths.map(p => (
+          <li key={p}>
+            <button type="button" class="img-thumb" onClick={() => setBig(p)} aria-label={`Show ${p.split('/').pop()}`}>
+              <Img cwd={cwd} path={p} />
+            </button>
+            {onRemove && <button type="button" class="img-remove" onClick={() => onRemove(p)} aria-label={`Remove ${p.split('/').pop()}`}>×</button>}
+          </li>
+        ))}
+      </ul>
+      {big && (
+        <button type="button" class="img-full" onClick={() => setBig(null)} aria-label="Close image">
+          <Img cwd={cwd} path={big} />
+        </button>
+      )}
+    </>
+  )
+}
+
+function Img ({ cwd, path }) {
+  const [src, setSrc] = useState('')
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    let live = true
+    imageUrl(cwd, path).then(u => { if (live) setSrc(u) }, () => { if (live) setFailed(true) })
+    return () => { live = false }
+  }, [cwd, path])
+  if (failed) return <span class="img-missing meta">{path.split('/').pop()}</span>
+  return src ? <img src={src} alt="" /> : <span class="img-missing" />
 }
 
 // A reply from Claude. Press and hold for 500 ms to copy the whole reply as Markdown.
@@ -248,16 +285,7 @@ function Composer ({ chat, mode, onMode, attachments, snippets, draftVersion }) 
           {snippets.map((sn, i) => <button key={i} type="button" role="listitem" class="chip" onClick={() => useSnippet(sn)}>{sn.name}</button>)}
         </div>
       )}
-      {attachments.length > 0 && (
-        <ul class="attachments" aria-label="Attached images">
-          {attachments.map(p => (
-            <li key={p}>
-              <span class="att-name">{p.split('/').pop()}</span>
-              <Button kind="quiet" small onClick={() => removeAttachment(p)} aria-label={`Remove ${p.split('/').pop()}`}>Remove</Button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {attachments.length > 0 && <ImageStrip cwd={chat.cwd} paths={attachments} onRemove={removeAttachment} />}
       {busy && <p class="meta" role="status">{busy}</p>}
       {error && <p class="msg-error" role="alert">{error}</p>}
       <div class="dock">
@@ -267,7 +295,7 @@ function Composer ({ chat, mode, onMode, attachments, snippets, draftVersion }) 
           ref={ta}
           class="dock-input"
           rows={1}
-          placeholder="Ask Claude to build, fix or ship"
+          placeholder={listening ? 'Listening' : 'Ask Claude to build, fix or ship'}
           value={text}
           onInput={e => update(e.currentTarget.value)}
           onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit() } }}
@@ -275,7 +303,7 @@ function Composer ({ chat, mode, onMode, attachments, snippets, draftVersion }) 
         <div class="dock-bar">
           <Button kind="quiet" small onClick={() => fileInput.current.click()} aria-label="Attach image">Image</Button>
           {Speech && <Button kind="quiet" small onClick={dictate} aria-pressed={listening}>{listening ? 'Stop' : 'Dictate'}</Button>}
-          <span class="spacer" />
+          {listening ? <Wave /> : <span class="spacer" />}
           <button type="button" class="mode-label" onClick={onMode} aria-label={`Mode is ${modeLabel(mode)}. Change mode or model`}>
             <strong>{modeLabel(mode)}</strong>
           </button>
@@ -286,6 +314,15 @@ function Composer ({ chat, mode, onMode, attachments, snippets, draftVersion }) 
         <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={onFiles} />
       </div>
     </div>
+  )
+}
+
+// Bars that move while dictation listens. They show that the microphone is on, not the sound level.
+function Wave () {
+  return (
+    <span class="wave" aria-hidden="true">
+      {Array.from({ length: 14 }, (_, i) => <i key={i} style={{ animationDelay: `${-((i * 137) % 900)}ms` }} />)}
+    </span>
   )
 }
 

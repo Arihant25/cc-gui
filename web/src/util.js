@@ -134,3 +134,11 @@ export function statusWord (item) {
 export function uid () {
   return crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)
 }
+
+// A prompt sent with images ends in "Attached files:" and a list. Splits that list off, so the
+// chat shows the prompt once with its images instead of the raw list.
+export function splitAttached (text) {
+  const m = /\n\nAttached files:\n((?:- [^\n]*(?:\n|$))+)$/.exec(String(text || ''))
+  if (!m) return { text, images: [] }
+  return { text: text.slice(0, m.index), images: m[1].trim().split('\n').map(l => l.slice(2).trim()).filter(Boolean) }
+}

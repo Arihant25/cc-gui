@@ -9,11 +9,12 @@ import { loadConfig, saveConfig, expandHome, loadCosts, addCost } from './config
 import { loadOrCreateToken, checkUpgrade, allowedOrigin } from './auth.js'
 import { listSessions, sessionHistory } from './sessions.js'
 import { loadSdk, startTurn, editPatch, safeMode, usingFallback } from './runner.js'
-import { listDir, readFile, saveUpload } from './files.js'
+import { listDir, readFile, saveUpload, readImage } from './files.js'
 import { createAdb, screenActions } from './adb.js'
 import { createLimits } from './limits.js'
 import { createSystem } from './system.js'
 import { execFile } from 'node:child_process'
+import os from 'node:os'
 
 const HOST = '127.0.0.1'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -243,7 +244,7 @@ function startRun (msg) {
     text
   }
   runs.set(run.id, run)
-  record({ type: 'turn_start', runId: run.id, chatId: run.chatId, cwd, mode: run.mode, text })
+  record({ type: 'turn_start', runId: run.id, chatId: run.chatId, cwd, mode: run.mode, text, attachments: Array.isArray(msg.attachments) ? msg.attachments.map(String).slice(0, 20) : [] })
   const emit = runEmitter(run)
   run.handle = startTurn({
     text,
@@ -269,6 +270,23 @@ function isDir (p) {
   } catch {
     return false
   }
+}
+
+// Folders the app must never delete: anything outside the home folder or shared storage, the home
+// folder itself, its hidden folders (Claude Code, config, caches), cc-gui itself, and folders with a running turn.
+function protectedFolder (full) {
+  const home = os.homedir()
+  const under = (p, root) => p === root || p.startsWith(root + path.sep)
+  const roots = [home, '/sdcard', '/storage/emulated/0', '/data/data/com.termux/files/home']
+  const root = roots.find(r => under(full, r))
+  if (!root) return "cc-gui only deletes folders inside your home folder or the phone's storage."
+  if (full === root) return "cc-gui doesn't delete your home folder or the phone's storage."
+  const top = path.relative(root, full).split(path.sep)[0]
+  if (root === home && top.startsWith('.')) return 'Hidden folders in your home folder hold settings, so cc-gui does not delete them.'
+  // cc-gui's own folder, anything inside it, and any folder that contains it.
+  if (under(ROOT, full) || under(full, ROOT)) return 'That folder holds cc-gui itself.'
+  for (const r of runs.values()) if (under(r.cwd, full)) return 'Claude is working in that folder. Stop the turn first.'
+  return null
 }
 
 function runSummary (r) {
@@ -316,6 +334,37 @@ const rpc = {
       .slice(0, 500)
     const parent = path.dirname(full)
     return { path: full, parent: parent === full ? null : parent, folders }
+  },
+  make_folder ({ parent, name } = {}) {
+    const base = path.resolve(expandHome(String(parent || '~')))
+    const n = String(name || '').trim()
+    if (!n || n === '.' || n === '..' || /[/\0]/.test(n) || n.length > 255) throw new Error('Pick a folder name without slashes.')
+    const full = path.join(base, n)
+    try {
+      fs.mkdirSync(full)
+    } catch (e) {
+      if (e.code === 'EEXIST') throw new Error(`${n} already exists here.`)
+      throw new Error(`Can't make ${n} here. Termux may not have access to this folder.`)
+    }
+    return { path: full }
+  },
+  delete_folder ({ path: p } = {}) {
+    let full = path.resolve(expandHome(String(p || '')))
+    // Check the real location, so a link to a protected folder can't get around the checks.
+    // The last part stays as given, so deleting a link removes only the link.
+    try { full = path.join(fs.realpathSync(path.dirname(full)), path.basename(full)) } catch { throw new Error('That folder is already gone.') }
+    const why = protectedFolder(full)
+    if (why) throw new Error(why)
+    let st
+    try { st = fs.lstatSync(full) } catch { throw new Error('That folder is already gone.') }
+    if (st.isSymbolicLink()) fs.unlinkSync(full)
+    else if (st.isDirectory()) fs.rmSync(full, { recursive: true, force: true })
+    else throw new Error('That is not a folder.')
+    const parent = path.dirname(full)
+    return { path: full, parent }
+  },
+  image ({ cwd, path: rel }) {
+    return readImage(expandHome(String(cwd || '')), String(rel || ''))
   },
   runs () {
     return { runs: [...runs.values()].map(runSummary), pending: [...pending.values()].map(p => p.event) }

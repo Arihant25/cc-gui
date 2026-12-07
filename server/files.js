@@ -78,3 +78,20 @@ export function saveUpload (cwd, { name, type, data }) {
   fs.writeFileSync(file, bytes)
   return { path: path.relative(base, file), abs: file }
 }
+
+const IMAGE_EXT = {
+  '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif',
+  '.avif': 'image/avif', '.bmp': 'image/bmp', '.ico': 'image/x-icon', '.svg': 'image/svg+xml', '.heic': 'image/heic'
+}
+
+// Reads an image inside the project, for attached images in the chat and for the file viewer.
+// The app shows it in an <img>, where an SVG's scripts do not run.
+export function readImage (cwd, rel) {
+  const { full } = inside(cwd, rel)
+  const type = IMAGE_EXT[path.extname(full).toLowerCase()]
+  if (!type) throw new Error('That is not an image.')
+  const stat = fs.statSync(full)
+  if (!stat.isFile()) throw new Error('That is not a regular file.')
+  if (stat.size > 15 * 1024 * 1024) throw new Error('The image is larger than 15 MB, so it is not shown.')
+  return { type, data: fs.readFileSync(full).toString('base64') }
+}
