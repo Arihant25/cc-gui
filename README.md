@@ -25,6 +25,8 @@ cc-gui is an independent project. It is not made or endorsed by Anthropic.
 
 ## Set it up on your phone
 
+The same steps with a screenshot for each one are at https://arihant25.github.io/cc-gui/setup.html.
+
 The whole setup runs on the phone. It takes about 20 minutes, most of it downloads. You need Android 8 or newer, about 2 GB of free space and a Claude account that can use Claude Code.
 
 ### Step 1. Install Termux

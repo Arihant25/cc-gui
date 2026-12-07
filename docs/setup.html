@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Set up cc-gui on your Android phone</title>
+  <meta name="description" content="A step-by-step guide, with screenshots, to running Claude Code as an app on an Android phone with Termux and cc-gui. About 20 minutes, no computer needed.">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#050505" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#fafaf8" media="(prefers-color-scheme: light)">
+  <meta property="og:title" content="Set up cc-gui on your Android phone">
+  <meta property="og:description" content="Every step, with screenshots from the phone it was built on.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://arihant25.github.io/cc-gui/setup.html">
+  <meta property="og:image" content="https://arihant25.github.io/cc-gui/icon-512.png">
+  <link rel="icon" href="icon-192.png">
+  <link rel="preload" href="fonts/HostGrotesk-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top">
+    <div class="wrap top-row">
+      <a class="brand" href="./" aria-label="cc-gui home"><img src="icon-192.png" alt="" width="28" height="28">cc-gui</a>
+      <nav aria-label="Main">
+        <a href="setup.html" aria-current="page">Setup</a>
+        <a href="https://github.com/Arihant25/cc-gui">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="guide-hero" aria-labelledby="guide-h">
+      <div class="wrap narrow">
+        <h1 id="guide-h" class="guide-title">Set up cc-gui<br><span class="h1-2">on your phone.</span></h1>
+        <p class="lead">Everything runs on the phone. It takes about 20 minutes, most of it downloads. You need Android 8 or newer, about 2 GB of free space and a Claude account that can use Claude Code.</p>
+        <p class="guide-note">The screenshots come from the Pixel 6a that cc-gui was built on. The terminal pictures show what you type, with the real output where there is any. Your version numbers may be newer.</p>
+        <nav class="toc" aria-label="Steps">
+          <ol>
+            <li><a href="#s1">Install Termux</a></li>
+            <li><a href="#s2">Let Termux run in the background</a></li>
+            <li><a href="#s3">Install Debian inside Termux</a></li>
+            <li><a href="#s4">Install the tools in Debian</a></li>
+            <li><a href="#s5">Install Claude Code and sign in</a></li>
+            <li><a href="#s6">Download and build cc-gui</a></li>
+            <li><a href="#s7">Show your usage limits</a></li>
+            <li><a href="#s8">Start the server</a></li>
+            <li><a href="#s9">Install the app from Chrome</a></li>
+            <li><a href="#s10">Pick a project and send a prompt</a></li>
+            <li><a href="#s11">Watch the phone screen</a></li>
+            <li><a href="#s12">Start at boot and get notifications</a></li>
+          </ol>
+        </nav>
+      </div>
+    </section>
+
+    <section class="guide" aria-label="Setup steps">
+      <ol class="wrap guide-steps">
+        <li id="s1" class="gstep">
+          <div class="gstep-copy">
+            <h2>Install Termux</h2>
+            <p>Open <a href="https://github.com/termux/termux-app/releases/latest">Termux's latest release on GitHub</a> in Chrome on the phone. Under Assets, download the APK whose name ends in <code>arm64-v8a.apk</code>. Most phones from the last few years use this one.</p>
+            <p>Open the downloaded file and install it. Allow Chrome to install apps when Android asks.</p>
+            <p class="aside">Do not use the Play Store version of Termux. It is old and its packages no longer install. If you want the extras in step 12, get Termux:Boot and Termux:API from the same place, because apps from different sources cannot work together.</p>
+          </div>
+          <figure class="shot"><img src="setup/termux-release.webp" width="540" height="1200" loading="lazy" alt="The Termux release page on GitHub in Chrome. Under Assets, the first file is termux-app_v0.118.3+github-debug_arm64-v8a.apk, 33.5 MB."><figcaption>The arm64-v8a APK is the first asset.</figcaption></figure>
+        </li>
+
+        <li id="s2" class="gstep">
+          <div class="gstep-copy">
+            <h2>Let Termux run in the background</h2>
+            <p>Open Android Settings, then Apps, then Termux. Tap App battery usage, then Allow background usage, and choose Unrestricted.</p>
+            <p>Android stops background apps without this, and the server would stop with them. On older Android versions the same choice is under Battery.</p>
+          </div>
+          <figure class="shot"><img src="setup/termux-unrestricted.webp" width="540" height="1200" loading="lazy" alt="The Allow background usage screen for Termux. The switch is on and Unrestricted is selected instead of Optimised."><figcaption>Pick Unrestricted.</figcaption></figure>
+        </li>
+
+        <li id="s3" class="gstep wide">
+          <div class="gstep-copy">
+            <h2>Install Debian inside Termux</h2>
+            <p>Open Termux and run these commands one at a time. Answer <code>y</code> if a command asks you to confirm. The last one downloads Debian and takes a few minutes.</p>
+<pre><code>pkg update &amp;&amp; pkg upgrade -y
+pkg install -y proot-distro tmux
+proot-distro install debian</code></pre>
+          </div>
+          <figure class="term"><img src="setup/term-debian.webp" width="720" height="146" loading="lazy" alt="Termux with three commands typed at the ~ $ prompt: pkg update and upgrade, pkg install proot-distro tmux, and proot-distro install debian."></figure>
+        </li>
+
+        <li id="s4" class="gstep wide">
+          <div class="gstep-copy">
+            <h2>Install the tools in Debian</h2>
+            <p>Log in to Debian. The prompt changes to <code>root@localhost:~#</code>, which is how you know you are inside it. Then install Node, git, tmux, adb and the rest.</p>
+<pre><code>proot-distro login debian
+apt update &amp;&amp; apt install -y nodejs npm git tmux adb curl python3
+node --version</code></pre>
+            <p>The last command must print v20 or higher.</p>
+          </div>
+          <figure class="term"><img src="setup/term-tools.webp" width="720" height="205" loading="lazy" alt="The Debian prompt after logging in. apt installs the tools, and node --version prints v20.19.2."></figure>
+        </li>
+
+        <li id="s5" class="gstep wide">
+          <div class="gstep-copy">
+            <h2>Install Claude Code and sign in</h2>
+            <p>Still inside Debian, install Claude Code and add its folder to your PATH. The installer puts <code>claude</code> in <code>~/.local/bin</code> but does not add that folder for the root user, so without the second line the shell cannot find it.</p>
+<pre><code>curl -fsSL https://claude.ai/install.sh | bash
+echo 'export PATH="$HOME/.local/bin:$PATH"' &gt;&gt; ~/.bashrc
+source ~/.bashrc
+claude</code></pre>
+            <p>Claude Code opens and asks you to sign in. Follow the link it shows, sign in, and paste the code back. When you see the prompt, type <code>/exit</code>.</p>
+          </div>
+          <figure class="term"><img src="setup/term-claude.webp" width="720" height="293" loading="lazy" alt="The install commands in Debian, then claude --version printing 2.1.337 (Claude Code), then claude to start it."></figure>
+        </li>
+
+        <li id="s6" class="gstep wide">
+          <div class="gstep-copy">
+            <h2>Download and build cc-gui</h2>
+<pre><code>git clone https://github.com/Arihant25/cc-gui ~/cc-gui
+cd ~/cc-gui
+npm install
+npm run build
+mkdir -p ~/projects</code></pre>
+            <p>If <code>npm install</code> stops with an ENOENT error, run <code>npm install --maxsockets=1</code> instead. Inside proot, npm sometimes fails when it downloads many files at once.</p>
+            <p>Your projects go in <code>~/projects</code>. Each folder there shows up in the app, and you can open any other folder from the app too.</p>
+          </div>
+          <figure class="term"><img src="setup/term-build.webp" width="720" height="293" loading="lazy" alt="git clone, cd, npm install and npm run build, which ends with built in 469ms, then mkdir for the projects folder."></figure>
+        </li>
+
+        <li id="s7" class="gstep wide">
+          <div class="gstep-copy">
+            <h2>Show your usage limits</h2>
+            <p>This step is optional. It makes Claude Code's status line save your 5-hour and 7-day limits for cc-gui, and it shows them in the terminal too.</p>
+<pre><code>~/cc-gui/scripts/setup-statusline.sh</code></pre>
+            <p>The limits appear in the app after Claude Code next shows its status line, so open <code>claude</code> once and send any prompt.</p>
+          </div>
+          <div class="term-pair">
+            <figure class="term"><img src="setup/term-statusline.webp" width="720" height="176" loading="lazy" alt="The setup script prints: The status line is set. Open Claude Code once and send a prompt so the limits show up in cc-gui."></figure>
+            <figure class="term"><img src="setup/termux-statusline.webp" width="1080" height="170" loading="lazy" alt="Claude Code in Termux with the status line Opus, 5h 69% (1h27m), 7d 12% (5d16h)."><figcaption>The status line in Claude Code: used percentage, then time until it resets.</figcaption></figure>
+          </div>
+        </li>
+
+        <li id="s8" class="gstep wide">
+          <div class="gstep-copy">
+            <h2>Start the server</h2>
+            <p>Type <code>exit</code> to leave Debian, then start the server from plain Termux, so it keeps running in tmux after you close the Termux window.</p>
+<pre><code>exit
+/data/data/com.termux/files/usr/var/lib/proot-distro/installed-rootfs/debian/root/cc-gui/scripts/start.sh</code></pre>
+            <p>It prints a link with a long token at the end. Long-press the link in Termux and copy it. The token is what lets the app talk to the server, so do not share it.</p>
+          </div>
+          <figure class="term"><img src="setup/term-start.webp" width="720" height="234" loading="lazy" alt="exit at the Debian prompt, then the start script run from Termux, which prints Open this link in Chrome and a link to 127.0.0.1 port 8787 with a token."></figure>
+        </li>
+
+        <li id="s9" class="gstep">
+          <div class="gstep-copy">
+            <h2>Install the app from Chrome</h2>
+            <p>Paste the link into Chrome and open it. The app saves the token and removes it from the address bar.</p>
+            <p>Open the Chrome menu, tap Install and create shortcut, then Install. From now on, open cc-gui from your home screen. It runs full screen, without the address bar.</p>
+            <p class="aside">The first time you send a prompt, Android asks whether cc-gui may send notifications. Allow it to get one when Claude finishes or needs you.</p>
+          </div>
+          <figure class="shot"><img src="setup/chrome-menu.webp" width="540" height="1200" loading="lazy" alt="cc-gui open in Chrome with the Chrome menu showing. Install and create shortcut is near the bottom of the menu."><figcaption>Install and create shortcut, near the bottom of Chrome's menu.</figcaption></figure>
+        </li>
+
+        <li id="s10" class="gstep">
+          <div class="gstep-copy">
+            <h2>Pick a project and send a prompt</h2>
+            <p>The first screen lists the folders in <code>~/projects</code>. Tap one, or tap Browse folders to walk the phone's folders and open any of them.</p>
+            <p>Type a prompt and tap Send. Replies stream in, and every tool call is one line, such as <code>Ran npm test</code>. Tap a line to see its input and output.</p>
+            <p>The app starts in Skip approvals, where Claude edits files and runs commands without asking. Tap the mode pill to switch to Ask, Accept edits or Plan. Settings has a System, Light and Dark theme switch.</p>
+          </div>
+          <div class="shot-row">
+            <figure class="shot"><img src="setup/app-folders.webp" width="540" height="1200" loading="lazy" alt="The cc-gui project list with the Pick a folder sheet open. It lists Up one folder, cc-gui and projects, with Open this folder at the bottom."><figcaption>Browse folders.</figcaption></figure>
+            <figure class="shot"><img src="setup/app-chat.webp" width="540" height="1200" loading="lazy" alt="A cc-gui chat. The prompt is in a bubble on the right. Below it, Claude says it will look at the repo, followed by four tool lines marked done."><figcaption>A prompt, a reply and tool lines.</figcaption></figure>
+          </div>
+        </li>
+
+        <li id="s11" class="gstep">
+          <div class="gstep-copy">
+            <h2>Watch the phone screen</h2>
+            <p>Optional. This lets Claude control the phone through adb, and lets you watch it from the chat.</p>
+            <ol class="sub">
+              <li>Open Settings, then About phone, and tap Build number seven times to turn on Developer options.</li>
+              <li>Open Settings, then System, then Developer options, and turn on Wireless debugging. The phone must be on Wi-Fi for this. Any network works, even one with no internet.</li>
+              <li>Put Termux and Settings side by side in split screen, because the pairing code disappears when you leave Settings.</li>
+              <li>In Wireless debugging, tap Pair device with pairing code. Note the port after <code>127.0.0.1:</code> and the six-digit code, then pair and connect from Debian.</li>
+            </ol>
+<pre><code>proot-distro login debian
+adb pair 127.0.0.1:&lt;pairing port&gt; &lt;code&gt;
+adb connect 127.0.0.1:&lt;port&gt;
+adb devices</code></pre>
+            <p>The connect port is the one under IP address and port, not the pairing port. Then open a chat and tap Screen. Every tap shows as a ring, a swipe as an arrow and typing as a label.</p>
+          </div>
+          <div class="shot-row">
+            <figure class="shot"><img src="setup/dev-options.webp" width="540" height="1200" loading="lazy" alt="Developer options, Debugging section, with USB debugging and Wireless debugging both switched on."><figcaption>Wireless debugging in Developer options.</figcaption></figure>
+            <figure class="shot"><img src="setup/app-screen.webp" width="540" height="1200" loading="lazy" alt="A cc-gui chat with Screen turned on. The top half shows a live copy of the phone screen at 2 frames per second, with the last action, a long press, listed under it."><figcaption>The live screen above the chat.</figcaption></figure>
+          </div>
+          <figure class="term term-under"><img src="setup/term-adb.webp" width="720" height="322" loading="lazy" alt="adb pair reports success, adb connect reports connected, and adb devices lists 127.0.0.1 with the port, marked device."></figure>
+        </li>
+
+        <li id="s12" class="gstep wide">
+          <div class="gstep-copy">
+            <h2>Start at boot and get notifications</h2>
+            <p>Both are optional. To start the server when the phone restarts, install Termux:Boot, open it once, then run this in plain Termux:</p>
+<pre><code>mkdir -p ~/.termux/boot
+cp /data/data/com.termux/files/usr/var/lib/proot-distro/installed-rootfs/debian/root/cc-gui/scripts/termux-boot-cc-gui ~/.termux/boot/cc-gui</code></pre>
+            <p>The app shows its own notifications while it is open in the background. When Android has closed it, the server posts the notification instead, through Termux:API if it is installed, or through adb if step 11 is done. For Termux:API, install the app, then run this in plain Termux:</p>
+<pre><code>pkg install -y termux-api</code></pre>
+          </div>
+          <div class="term-pair">
+            <figure class="term"><img src="setup/term-boot.webp" width="720" height="176" loading="lazy" alt="Termux commands that make the boot folder and copy the cc-gui boot script into it."></figure>
+            <figure class="term"><img src="setup/term-api.webp" width="720" height="88" loading="lazy" alt="pkg install termux-api typed at the Termux prompt."></figure>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <section class="guide-end" aria-labelledby="stuck-h">
+      <div class="wrap narrow">
+        <h2 id="stuck-h">If something goes wrong</h2>
+        <dl class="more one">
+          <div><dt>The app can't reach the server</dt><dd>Start the server again as in step 8, then tap Retry.</dd></div>
+          <div><dt>The app says the server refused it</dt><dd>Open the link that <code>start.sh</code> prints. The token lives in <code>~/.config/cc-gui/token</code> inside Debian. Delete that file and restart the server to make a new one.</dd></div>
+          <div><dt>The server does not start</dt><dd>Read its output in plain Termux with <code>tmux attach -t cc-gui</code>. Press Ctrl+B, then D, to leave it running.</dd></div>
+          <div><dt>Screen says adb is not connected</dt><dd>adb stays connected until the phone restarts. After a restart, turn on Wireless debugging and run <code>adb connect 127.0.0.1:&lt;port&gt;</code> in Debian with the current port.</dd></div>
+        </dl>
+        <div class="actions">
+          <a class="btn btn-primary" href="https://github.com/Arihant25/cc-gui#troubleshooting">All troubleshooting</a>
+          <a class="btn btn-ghost" href="https://github.com/Arihant25/cc-gui/issues">Report a problem</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <svg class="wordmark" viewBox="0 0 1000 300" aria-hidden="true" focusable="false"><text x="500" y="218" text-anchor="middle">cc-gui</text></svg>
+    <div class="wrap foot-row">
+      <p>cc-gui is MIT licensed. It is an independent project, not made or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic.</p>
+      <p><a href="https://github.com/Arihant25/cc-gui">Source</a> · <a href="https://github.com/Arihant25/cc-gui/releases">Releases</a> · <a href="https://github.com/Arihant25/cc-gui/blob/main/LICENSE">License</a></p>
+    </div>
+  </footer>
+</body>
+</html>
