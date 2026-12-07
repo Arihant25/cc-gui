@@ -27,6 +27,16 @@ cc-gui is an independent project. It is not made or endorsed by Anthropic.
 
 The same steps with a screenshot for each one are at https://arihant25.github.io/cc-gui/setup.html.
 
+### Quick install
+
+Install Termux from GitHub (step 1) and set its battery use to Unrestricted (step 2). Then run this in Termux:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Arihant25/cc-gui/main/scripts/install.sh | bash
+```
+
+It does steps 3 to 8 for you and adds the home screen shortcut from "Start it again later". It skips whatever is already done, so you can run it again to update. When it finishes, sign in to Claude and install the app from Chrome as it tells you. The steps below do the same by hand.
+
 The whole setup runs on the phone. It takes about 20 minutes, most of it downloads. You need Android 8 or newer, about 2 GB of free space and a Claude account that can use Claude Code.
 
 ### Step 1. Install Termux
@@ -159,9 +169,35 @@ cp /data/data/com.termux/files/usr/var/lib/proot-distro/installed-rootfs/debian/
 
 The app shows its own notifications while it is open in the background. When Chrome has closed it, the server posts the notification instead, through Termux:API if it is installed, or through adb if step 10 is done. To use Termux:API, install the Termux:API app (see step 1), then run `pkg install -y termux-api` in plain Termux.
 
+## Start it again later
+
+After the phone restarts, or after you stop the server, cc-gui needs its server running again.
+
+- **One tap:** install [Termux:Widget](https://github.com/termux/termux-widget/releases) from the same place you got Termux, add its widget to your home screen and tap **cc-gui**. It starts the server if needed and opens the app. The install script adds this shortcut. To add it by hand, run this in plain Termux:
+
+  ```sh
+  mkdir -p ~/.shortcuts
+  cp /data/data/com.termux/files/usr/var/lib/proot-distro/installed-rootfs/debian/root/cc-gui/scripts/termux-widget-cc-gui ~/.shortcuts/cc-gui
+  ```
+
+- **From Termux:** run `~/.shortcuts/cc-gui`, or the start script from step 8.
+- **Automatically:** set up Termux:Boot as in step 11.
+
+The live screen needs adb again after a reboot. Turn on Wireless debugging and run `adb connect` as in step 10.
+
+## Let Claude Code do it
+
+The repository has a Claude Code skill that knows how to set up, start, update and fix cc-gui. Copy it into your skills folder inside Debian:
+
+```sh
+mkdir -p ~/.claude/skills && cp -r ~/cc-gui/skills/cc-gui ~/.claude/skills/
+```
+
+Then ask Claude Code something like "start cc-gui" or "cc-gui can't reach its server".
+
 ## Update
 
-Inside Debian:
+Run the quick install command again in plain Termux, or do it by hand inside Debian:
 
 ```sh
 cd ~/cc-gui

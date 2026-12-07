@@ -362,6 +362,10 @@ pre {
 }
 
 /* Setup guide page */
+.quick { margin-top: var(--s12); padding: var(--s6); border: 1px solid var(--hairline); border-radius: var(--r-panel); background: var(--surface); display: flex; flex-direction: column; gap: var(--s4); }
+.quick h2 { font-size: 1.375rem; letter-spacing: -0.02em; }
+.quick p { color: var(--text-2); }
+.quick pre { background: var(--bg); }
 .guide-hero { padding-top: var(--s24); padding-bottom: var(--s16); }
 .guide-title { font-size: clamp(2.75rem, 1.4rem + 6vw, 5.5rem); text-align: left; }
 .guide-hero .lead { margin-top: var(--s6); }

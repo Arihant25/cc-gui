@@ -1,0 +1,14 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Termux:Widget shortcut: start the cc-gui server if it is not running, then open the app.
+# install.sh copies it to ~/.shortcuts/cc-gui. You can also run that file from Termux.
+ROOTFS=/data/data/com.termux/files/usr/var/lib/proot-distro/installed-rootfs/debian
+PORT=$(grep -o '"port": *[0-9]*' "$ROOTFS/root/.config/cc-gui/config.json" 2>/dev/null | grep -o '[0-9]*$' || true)
+PORT=${PORT:-8787}
+up () { curl -s -m 2 "http://127.0.0.1:$PORT/api/ping" 2>/dev/null | grep -q ok; }
+
+up || "$ROOTFS/root/cc-gui/scripts/start.sh" >/dev/null 2>&1
+# Reconnect adb for the live screen, in the background. After a reboot this needs Wireless debugging on.
+proot-distro login debian --shared-tmp -- bash -lc 'adb connect 127.0.0.1:5555' >/dev/null 2>&1 &
+for _ in $(seq 60); do up && break; sleep 1; done
+# The installed app catches its own link, so this opens the app rather than a tab.
+am start -a android.intent.action.VIEW -d "http://127.0.0.1:$PORT/" >/dev/null 2>&1

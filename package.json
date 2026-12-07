@@ -19,7 +19,8 @@
   "scripts": {
     "build": "vite build web",
     "dev": "vite web",
-    "start": "node server/index.js"
+    "start": "node server/index.js",
+    "postinstall": "node scripts/prune-sdk-binaries.js"
   },
   "engines": {
     "node": ">=20"
