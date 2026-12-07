@@ -42,6 +42,7 @@ export function Settings () {
       <ConnBanner />
       <div class="scroll">
         <Appearance />
+        {s.conn === 'open' && <Accounts />}
         {cfg && (
           <form class="pad stack" onSubmit={save}>
             <Field id="roots" label="Project folders, one per line" multiline rows={3} value={roots} onInput={e => setRoots(e.currentTarget.value)} autocapitalize="off" spellcheck={false} />
@@ -57,6 +58,98 @@ export function Settings () {
         {cfg && <Restart />}
       </div>
     </div>
+  )
+}
+
+// The Claude accounts Claude Code can sign in with. Tap one to switch. Adding one signs in
+// through the browser and saves it, and the server switches to it.
+function Accounts () {
+  const [data, setData] = useState(null)
+  const [msg, setMsg] = useState('')
+  const [pick, setPick] = useState(null) // account whose sheet is open
+  const [adding, setAdding] = useState(false)
+  const load = () => call('accounts').then(setData, e => setMsg(e.message))
+  useEffect(() => { load() }, [])
+  if (!data) return msg ? <p class="pad secondary" role="status">{msg}</p> : null
+  const label = a => a.email || a.name || 'Account'
+  const sub = a => [a.org, a.plan].filter(Boolean).join(' · ')
+  const act = async (method, a, done) => {
+    try {
+      setData(await call(method, { id: a.id }))
+      setMsg(done)
+      setPick(null)
+    } catch (e) {
+      setMsg(e.message)
+      setPick(null)
+    }
+  }
+  return (
+    <section class="stack" aria-labelledby="acct-h">
+      <h2 id="acct-h" class="section-label">Claude account</h2>
+      <p class="meta pad-x">New turns use the account marked In use. Chats and their history stay as they are.</p>
+      <ul class="list">
+        {data.accounts.map(a => (
+          <li key={a.id}>
+            <Row icon="user" title={label(a)} sub={sub(a)} end={a.id === data.current ? <span class="meta">In use</span> : null} onClick={() => setPick(a)} label={`${label(a)}${a.id === data.current ? ', in use' : ''}`} />
+          </li>
+        ))}
+        <li><Row icon="plus" title="Add account" onClick={() => setAdding(true)} /></li>
+      </ul>
+      {msg && <p class="secondary pad-x" role="status">{msg}</p>}
+      {pick && (
+        <Sheet title={label(pick)} meta={sub(pick)} onClose={() => setPick(null)} footer={
+          <>
+            {pick.id !== data.current && <Button kind="primary" block icon="user" onClick={() => act('account_switch', pick, `Switched to ${label(pick)}.`)}>Use this account</Button>}
+            {pick.id !== data.current && <Button kind="danger" block icon="trash" onClick={() => act('account_remove', pick, `Removed ${label(pick)}.`)}>Remove from cc-gui</Button>}
+          </>
+        }>
+          <p class="secondary">{pick.id === data.current
+            ? 'Claude Code uses this account now. To use another one, pick it in the list.'
+            : 'Switching waits if a turn is running. Claude Code in a Termux terminal picks up the change on its next start.'}</p>
+        </Sheet>
+      )}
+      {adding && <AddAccount onClose={() => setAdding(false)} onDone={(d, text) => { setData(d); setMsg(text); setAdding(false) }} />}
+    </section>
+  )
+}
+
+function AddAccount ({ onClose, onDone }) {
+  const [url, setUrl] = useState('')
+  const [code, setCode] = useState('')
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    call('account_login').then(r => setUrl(r.url), e => setErr(e.message))
+  }, [])
+  const close = () => { call('account_login_cancel').catch(() => {}); onClose() }
+  const submit = async e => {
+    e && e.preventDefault()
+    setBusy(true)
+    setErr('')
+    try {
+      const r = await call('account_login_code', { code })
+      const a = r.accounts.find(x => x.id === r.added)
+      const name = (a && (a.email || a.name)) || 'the new account'
+      onDone(r, r.switched ? `Signed in and switched to ${name}.` : `Added ${name}. Switch to it after the running turn ends.`)
+    } catch (e) {
+      setErr(e.message)
+      setBusy(false)
+    }
+  }
+  return (
+    <Sheet title="Add a Claude account" onClose={close} footer={
+      <Button kind="primary" block icon="check" onClick={submit} disabled={!url || !code.trim() || busy}>{busy ? 'Signing in' : 'Sign in'}</Button>
+    }>
+      <p class="secondary">1. Open the sign-in page and sign in with the account to add.</p>
+      {url
+        ? <a class="btn btn-plain" href={url} target="_blank" rel="noopener noreferrer"><Icon name="link" size={18} />Open sign-in page</a>
+        : !err && <p class="meta">Starting the sign-in.</p>}
+      <p class="secondary">2. Copy the code the page shows and paste it here.</p>
+      <form onSubmit={submit}>
+        <Field id="login-code" label="Code" value={code} onInput={e => setCode(e.currentTarget.value)} autocapitalize="off" autocomplete="off" spellcheck={false} />
+      </form>
+      {err && <p class="msg-error" role="alert">{err}</p>}
+    </Sheet>
   )
 }
 

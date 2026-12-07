@@ -73,6 +73,7 @@ a { color: var(--text); text-decoration-color: var(--text-3); text-underline-off
 
 /* Button */
 .btn {
+  text-decoration: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;

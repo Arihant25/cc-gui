@@ -5,6 +5,7 @@ import path from 'node:path'
 import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { getToolImage } from './toolimages.js'
+import { listAccounts, switchAccount, removeAccount, startLogin, finishLogin, cancelLogin } from './accounts.js'
 import { WebSocketServer } from 'ws'
 import { loadConfig, saveConfig, expandHome, loadCosts, addCost } from './config.js'
 import { loadOrCreateToken, checkUpgrade, allowedOrigin } from './auth.js'
@@ -344,6 +345,12 @@ function runSummary (r) {
 
 // ---- RPC calls from the app
 const rpc = {
+  accounts: () => listAccounts(),
+  account_switch: ({ id } = {}) => switchAccount(id, runs.size > 0),
+  account_remove: ({ id } = {}) => removeAccount(id),
+  account_login: ({ console: c } = {}) => startLogin({ console: !!c }),
+  account_login_code: ({ code } = {}) => finishLogin(code, runs.size > 0),
+  account_login_cancel: () => cancelLogin(),
   projects () {
     const out = []
     const seen = new Set()

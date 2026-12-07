@@ -20,6 +20,8 @@ cc-gui is an independent project. It is not made or endorsed by Anthropic.
 - See tokens, cost and duration after each turn, and your 5-hour and 7-day usage limits with the time until each resets.
 - Browse project files, attach photos, dictate prompts and keep snippets as chips above the keyboard.
 - Share a link or text from any app into a new prompt.
+- Sign in to more than one Claude account and switch between them in Settings.
+- Type while Claude works. The message goes into the running turn, and Claude reads it after its current tool call.
 - Get a notification when Claude finishes or needs your approval.
 - Watch the phone screen live while Claude controls the phone through adb, with a mark for every tap, swipe and typed text.
 
