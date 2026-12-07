@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { useStore, go, newChat, sendPrompt, interrupt, answerPermission, setMode, setModel, setDraft, state, attachImage, removeAttachment, setScreen, insertIntoDraft, imageUrl } from '../store.js'
+import { useStore, go, newChat, sendPrompt, interrupt, answerPermission, setMode, setModel, setDraft, state, attachImage, removeAttachment, setScreen, insertIntoDraft, imageUrl, sendNextQueued, removeQueued, editQueued } from '../store.js'
 import { Limits } from '../components/Limits.jsx'
 import { ScreenView } from '../components/ScreenView.jsx'
 import { Header } from '../components/Header.jsx'
@@ -285,6 +285,7 @@ function Composer ({ chat, mode, onMode, attachments, snippets, draftVersion }) 
           {snippets.map((sn, i) => <button key={i} type="button" role="listitem" class="chip" onClick={() => useSnippet(sn)}>{sn.name}</button>)}
         </div>
       )}
+      {(chat.queue || []).length > 0 && <Queue chat={chat} />}
       {attachments.length > 0 && <ImageStrip cwd={chat.cwd} paths={attachments} onRemove={removeAttachment} />}
       {busy && <p class="meta" role="status">{busy}</p>}
       {error && <p class="msg-error" role="alert">{error}</p>}
@@ -307,13 +308,37 @@ function Composer ({ chat, mode, onMode, attachments, snippets, draftVersion }) 
           <button type="button" class="mode-label" onClick={onMode} aria-label={`Mode is ${modeLabel(mode)}. Change mode or model`}>
             <strong>{modeLabel(mode)}</strong>
           </button>
-          {chat.running
-            ? <Button kind="primary" small onClick={interrupt}>Stop</Button>
-            : <Button kind="primary" small onClick={submit} disabled={!text.trim()}>Send</Button>}
+          {chat.running && <Button kind={text.trim() ? 'quiet' : 'primary'} small onClick={interrupt} disabled={chat.stopping}>{chat.stopping ? 'Stopping' : 'Stop'}</Button>}
+          {(!chat.running || text.trim()) && (
+            <Button kind="primary" small onClick={submit} disabled={!text.trim()}>{chat.running || (chat.queue || []).length ? 'Queue' : 'Send'}</Button>
+          )}
         </div>
         <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={onFiles} />
       </div>
     </div>
+  )
+}
+
+// Prompts waiting for the running turn to end. Edit puts one back in the prompt box.
+function Queue ({ chat }) {
+  const paused = !chat.running && chat.queuePaused
+  return (
+    <section class="queue" aria-label="Queued prompts">
+      <div class="queue-head">
+        <span class="meta">{paused ? 'Queue paused after the last turn stopped or failed' : `Queued · sends when Claude finishes`}</span>
+        {paused && <Button kind="primary" small onClick={sendNextQueued}>Send next</Button>}
+      </div>
+      <ol class="queue-list">
+        {chat.queue.map((q, i) => (
+          <li key={q.id} class="queue-item">
+            <span class="queue-n meta" aria-hidden="true">{i + 1}</span>
+            <span class="queue-text">{q.text}{q.attachments.length ? <span class="meta"> · {q.attachments.length} image{q.attachments.length > 1 ? 's' : ''}</span> : null}</span>
+            <Button kind="quiet" small onClick={() => editQueued(q.id)} aria-label={`Edit queued prompt ${i + 1}`}>Edit</Button>
+            <Button kind="quiet" small onClick={() => removeQueued(q.id)} aria-label={`Remove queued prompt ${i + 1}`}>Remove</Button>
+          </li>
+        ))}
+      </ol>
+    </section>
   )
 }
 
@@ -398,7 +423,7 @@ function ModeSheet ({ mode, model, onClose }) {
         {MODES.map(m => (
           <li key={m.id}>
             <Row
-              title={<span class="choice"><span class="mark" aria-hidden="true">{mode === m.id ? '✓' : ''}</span><span>{m.label}</span></span>}
+              title={<span class="choice"><span class="check" aria-hidden="true">{mode === m.id ? '✓' : ''}</span><span>{m.label}</span></span>}
               sub={m.help}
               label={`${m.label}${mode === m.id ? ', selected' : ''}`}
               onClick={() => setMode(m.id)}
@@ -411,7 +436,7 @@ function ModeSheet ({ mode, model, onClose }) {
         {MODELS.map(m => (
           <li key={m.id}>
             <Row
-              title={<span class="choice"><span class="mark" aria-hidden="true">{model === m.id ? '✓' : ''}</span><span>{m.label}</span></span>}
+              title={<span class="choice"><span class="check" aria-hidden="true">{model === m.id ? '✓' : ''}</span><span>{m.label}</span></span>}
               label={`${m.label}${model === m.id ? ', selected' : ''}`}
               onClick={() => { setModel(m.id); setCustom('') }}
             />

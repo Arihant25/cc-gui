@@ -16,7 +16,8 @@ function readJson (key, fallback) {
 }
 
 function emptyChat (cwd = '') {
-  return { chatId: uid(), cwd, sessionId: null, items: [], runId: null, running: false, step: '', startedAt: 0, total: null, loading: false, gapNote: false }
+  // queue holds prompts sent while a turn runs. queuePaused stops it after Stop or a failed turn.
+  return { chatId: uid(), cwd, sessionId: null, items: [], runId: null, running: false, step: '', startedAt: 0, total: null, loading: false, gapNote: false, queue: [], queuePaused: false, stopping: false, failed: false }
 }
 
 const savedChat = readJson(CHAT_KEY, null)
@@ -369,22 +370,28 @@ function applyEvent (ev) {
       return
     case 'result':
       closeOpenText(items)
-      items.push({ kind: 'meta', text: costLine(ev), isError: ev.isError })
-      setChat({ items, total: ev.total || chat.total, sessionId: ev.sessionId || chat.sessionId })
+      // A stopped turn ends with an error result. Say Stopped rather than Turn failed.
+      if (chat.stopping) items.push({ kind: 'meta', text: 'Stopped · ' + costLine(ev), isError: false })
+      else items.push({ kind: 'meta', text: costLine(ev), isError: ev.isError })
+      setChat({ failed: !!ev.isError, items, total: ev.total || chat.total, sessionId: ev.sessionId || chat.sessionId })
       saveChatRef()
       return
     case 'error':
       closeOpenText(items)
       items.push({ kind: 'error', text: ev.message })
-      setChat({ items })
+      setChat({ items, failed: true })
       return
     case 'turn_end': {
       closeOpenText(items)
       for (let i = 0; i < items.length; i++) {
         if (items[i].kind === 'tool' && items[i].status === 'running') items[i] = { ...items[i], status: 'stopped' }
       }
-      setChat({ items, running: false, runId: null, step: '' })
+      const pause = chat.stopping || chat.failed
+      setChat({ items, running: false, runId: null, step: '', stopping: false, queuePaused: pause && (chat.queue || []).length > 0 })
       set({ pending: state.pending.filter(p => p.runId !== ev.runId) })
+      // Queued prompts go on their own, unless the turn was stopped or failed, for example on a
+      // usage limit. Then they wait for Send next.
+      if (!pause && (state.chat.queue || []).length) { sendNextQueued(); return }
       notifyIfHidden('Claude finished', lastReply(items))
     }
   }
@@ -443,11 +450,24 @@ export function openSession (s) {
   }, () => loadHistory(s.id, null))
 }
 
+// Sends a prompt, or queues it while a turn is running. Returns true when the prompt box can be cleared.
 export function sendPrompt (text) {
-  const c = state.chat
   const attachments = state.attachments.slice()
   text = text.trim()
-  if (!text || c.running) return false
+  if (!text) return false
+  const c = state.chat
+  if (c.running || (c.queue || []).length) {
+    setChat({ queue: [...(c.queue || []), { id: uid(), text, attachments }] })
+    set({ attachments: [] })
+    if (!c.running && c.queuePaused) return true
+    if (!c.running) sendNextQueued()
+    return true
+  }
+  return startPrompt(text, attachments)
+}
+
+function startPrompt (text, attachments) {
+  const c = state.chat
   const ok = send({
     type: 'prompt',
     chatId: c.chatId,
@@ -462,14 +482,39 @@ export function sendPrompt (text) {
     setChat({ items: [...c.items, { kind: 'error', text: "Can't reach the server. Run scripts/start.sh in Termux, then tap Retry." }] })
     return false
   }
-  setChat({ items: [...c.items, { kind: 'user', text, images: attachments }], running: true, startedAt: Date.now(), step: 'Starting Claude Code' })
-  set({ attachments: [] })
+  setChat({ items: [...c.items, { kind: 'user', text, images: attachments }], running: true, startedAt: Date.now(), step: 'Starting Claude Code', stopping: false, failed: false, queuePaused: false })
+  // Images sent with this prompt leave the composer. Ones attached later stay.
+  set({ attachments: state.attachments.filter(p => !attachments.includes(p)) })
   askNotifyPermission()
   return true
 }
 
 export function interrupt () {
   if (state.chat.runId) send({ type: 'interrupt', runId: state.chat.runId })
+  setChat({ stopping: true })
+}
+
+// Sends the first queued prompt. Called when a turn ends, or by the Send next button.
+export function sendNextQueued () {
+  const c = state.chat
+  if (c.running || !(c.queue || []).length) return
+  const [next, ...rest] = c.queue
+  setChat({ queue: rest, queuePaused: false })
+  if (!startPrompt(next.text, next.attachments)) setChat({ queue: [next, ...state.chat.queue], queuePaused: true })
+}
+
+export function removeQueued (id) {
+  setChat({ queue: (state.chat.queue || []).filter(q => q.id !== id) })
+}
+
+// Takes a queued prompt out of the queue and puts it back in the prompt box, with its images.
+export function editQueued (id) {
+  const q = (state.chat.queue || []).find(x => x.id === id)
+  if (!q) return
+  removeQueued(id)
+  const d = (state.draft || '').trim()
+  state.draft = d ? q.text + '\n\n' + d : q.text
+  set({ attachments: [...q.attachments, ...state.attachments.filter(p => !q.attachments.includes(p))], draftVersion: (state.draftVersion || 0) + 1 })
 }
 
 export function answerPermission (requestId, decision, note) {

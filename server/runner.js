@@ -170,6 +170,7 @@ function startSdkTurn ({ prompt, cwd, sessionId, mode, model }, handle, emit, as
   if (model) options.model = model
   const q = sdk.query({ prompt, options })
   let gotResult = false
+  let stopped = false
   const done = (async () => {
     try {
       for await (const m of q) {
@@ -179,11 +180,12 @@ function startSdkTurn ({ prompt, cwd, sessionId, mode, model }, handle, emit, as
     } catch (err) {
       // After a failed result, such as a usage limit, the SDK also throws the same message. The
       // chat already shows it, so only report errors that end a turn before its result.
-      if (!abort.signal.aborted && !gotResult) emit({ type: 'error', message: 'Claude Code stopped with an error: ' + err.message })
+      if (!abort.signal.aborted && !gotResult && !stopped) emit({ type: 'error', message: 'Claude Code stopped with an error: ' + err.message })
     }
   })()
   return {
     interrupt: async () => {
+      stopped = true
       // If the turn has not ended shortly after the interrupt, for example because a tool hangs,
       // abort it so the chat does not stay on Stopping forever.
       const hard = setTimeout(() => abort.abort(), HARD_STOP_MS)
