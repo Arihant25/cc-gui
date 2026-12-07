@@ -157,54 +157,11 @@ function Img ({ cwd, path }) {
   return src ? <img src={src} alt="" /> : <span class="img-missing" />
 }
 
-// A reply from Claude. Press and hold for 500 ms to copy the whole reply as Markdown.
+// A reply from Claude. The Copy button on the turn's last line copies it, and text can be
+// selected as usual.
 function Reply ({ text }) {
-  const timer = useRef(null)
-  const origin = useRef(null)
-  const [held, setHeld] = useState(false)
-  // After a long press copies the reply, the reply allows text selection, so a second hold
-  // can select part of it. Tapping anywhere else turns this off again.
-  const [selectable, setSelectable] = useState(false)
-  const box = useRef(null)
-  useEffect(() => {
-    if (!selectable) return
-    const off = e => { if (box.current && !box.current.contains(e.target)) setSelectable(false) }
-    document.addEventListener('pointerdown', off)
-    return () => document.removeEventListener('pointerdown', off)
-  }, [selectable])
-  const cancel = () => { clearTimeout(timer.current); origin.current = null; setHeld(false) }
-  const start = e => {
-    if (selectable) return
-    if (e.pointerType === 'mouse' && e.button !== 0) return
-    if (e.target.closest('a, button')) return
-    origin.current = { x: e.clientX, y: e.clientY }
-    clearTimeout(timer.current)
-    timer.current = setTimeout(async () => {
-      origin.current = null
-      setHeld(true)
-      if (navigator.vibrate) navigator.vibrate(20)
-      if (await copyText(text)) {
-        toast('Copied. Hold again to select part of it.')
-        setSelectable(true)
-      } else toast('Copy failed', 'failed')
-      setTimeout(() => setHeld(false), 150)
-    }, 500)
-  }
-  const move = e => {
-    const o = origin.current
-    if (o && Math.hypot(e.clientX - o.x, e.clientY - o.y) > 10) cancel()
-  }
   return (
-    <div
-      ref={box}
-      class={'msg-reply' + (held ? ' held' : '') + (selectable ? ' selectable' : '')}
-      onPointerDown={start}
-      onPointerMove={move}
-      onPointerUp={() => { clearTimeout(timer.current); origin.current = null }}
-      onPointerLeave={cancel}
-      onPointerCancel={cancel}
-      onContextMenu={e => { if (!selectable && e.pointerType !== 'mouse' && !e.target.closest('a')) e.preventDefault() }}
-    >
+    <div class="msg-reply">
       <Markdown text={localResetTimes(text)} />
     </div>
   )

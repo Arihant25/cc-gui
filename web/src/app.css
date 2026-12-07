@@ -239,11 +239,7 @@ textarea.input { resize: none; line-height: var(--lh-body); }
 .msg-user:first-child { margin-top: 0; }
 .msg-user .who { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .msg-user .text { white-space: pre-wrap; overflow-wrap: anywhere; }
-.msg-reply { font-size: var(--fs-body); transition: opacity var(--t-press) ease-out; }
-.msg-reply.held { opacity: 0.6; }
-/* On touch screens a long press copies the whole reply, so it must not start a text selection. */
-@media (pointer: coarse) { .msg-reply { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }
-@media (pointer: coarse) { .msg-reply.selectable { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; } }
+.msg-reply { font-size: var(--fs-body); }
 .turn-meta { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
 .copy-turn {
   flex: none; min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s3); margin: calc(-1 * var(--s3)) 0;
