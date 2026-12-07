@@ -99,6 +99,12 @@ export function createAdb ({ getSerial, onStatus, onFrame, onSlow }) {
   return {
     status: () => status,
     poll,
+    // Run a shell command on the connected device. Returns its output, or null.
+    async shell (cmd) {
+      if (!status.connected) return null
+      const r = await run(['-s', status.serial, 'shell', cmd], { timeout: 5000 })
+      return r && r.code === 0 ? String(r.out) : null
+    },
     async retry () {
       // Try to reconnect to the last loopback device, then check again.
       const last = status.serial || (status.devices[0] && status.devices[0].serial) || getSerial()

@@ -5,6 +5,7 @@ import { Button } from '../components/Button.jsx'
 import { Field } from '../components/Field.jsx'
 import { Row } from '../components/Row.jsx'
 import { MiddleText } from '../components/MiddleText.jsx'
+import { FolderPicker } from '../components/FolderPicker.jsx'
 import { ConnBanner } from '../components/Banner.jsx'
 import { homeShort, shortDate } from '../util.js'
 
@@ -14,6 +15,7 @@ export function Projects () {
   const [error, setError] = useState('')
   const [path, setPath] = useState('')
   const [pathError, setPathError] = useState('')
+  const [picking, setPicking] = useState(false)
 
   useEffect(() => {
     if (s.conn !== 'open') return
@@ -46,7 +48,9 @@ export function Projects () {
             <Button kind="plain" type="submit" disabled={!path.trim()}>Open folder</Button>
           </div>
           {pathError && <p class="msg-error" role="alert">{pathError}</p>}
+          <Button kind="plain" onClick={() => setPicking(true)}>Browse folders</Button>
         </form>
+        {picking && <FolderPicker start={path.trim() || '~'} onPick={p => { setPicking(false); openProject(p) }} onClose={() => setPicking(false)} />}
         <h2 class="section-label meta">Projects in {data ? data.roots.map(homeShort).join(', ') : 'your project folders'}</h2>
         {error && <p class="pad msg-error">{error}</p>}
         {data && data.projects.length === 0 && (

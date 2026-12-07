@@ -12,6 +12,7 @@ import { loadSdk, startTurn, editPatch, safeMode, usingFallback } from './runner
 import { listDir, readFile, saveUpload } from './files.js'
 import { createAdb, screenActions } from './adb.js'
 import { createLimits } from './limits.js'
+import { createSystem } from './system.js'
 import { execFile } from 'node:child_process'
 
 const HOST = '127.0.0.1'
@@ -51,6 +52,12 @@ const adb = createAdb({
     }
   },
   onSlow: ms => broadcast({ type: 'screen_slow', ms })
+})
+
+const system = createSystem({
+  shell: cmd => adb.shell(cmd),
+  active: () => clients.size > 0,
+  onChange: st => broadcast({ type: 'system', system: st })
 })
 
 // Phone notifications for when the app cannot show its own. A connected app shows them through its
@@ -278,6 +285,22 @@ const rpc = {
     out.sort((a, b) => b.mtime - a.mtime)
     return { roots: config.roots, projects: out }
   },
+  folders ({ path: p, hidden } = {}) {
+    const full = path.resolve(expandHome(String(p || '~')))
+    let entries
+    try {
+      entries = fs.readdirSync(full, { withFileTypes: true })
+    } catch {
+      throw new Error(`Can't open ${full}. It may not exist, or Termux may not have access to it.`)
+    }
+    const folders = entries
+      .filter(e => (hidden || !e.name.startsWith('.')) && (e.isDirectory() || (e.isSymbolicLink() && isDir(path.join(full, e.name)))))
+      .map(e => ({ name: e.name, path: path.join(full, e.name) }))
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .slice(0, 500)
+    const parent = path.dirname(full)
+    return { path: full, parent: parent === full ? null : parent, folders }
+  },
   check_folder ({ path: p }) {
     const full = path.resolve(expandHome(String(p || '')))
     return { path: full, ok: isDir(full) }
@@ -334,6 +357,7 @@ function onMessage (ws, raw, isBinary) {
         pending: [...pending.values()].map(p => p.event),
         fallback: usingFallback(),
         limits: limits.get(),
+        system: system.get(),
         adb: adb.status()
       })
       if (last > 0 && !gap) for (const ev of log) if (ev.seq > last) reply(ev)

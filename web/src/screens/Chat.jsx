@@ -37,11 +37,11 @@ export function Chat () {
   return (
     <div class="screen">
       <Header title={middle(baseName(c.cwd), 40)} sub={sub} onBack={() => go('projects')} backLabel="Projects">
-        <Button kind="quiet" onClick={() => setScreen({ open: !s.screen.open })} aria-pressed={s.screen.open}>Screen</Button>
+        <Button kind="quiet" onClick={() => setScreen({ open: !s.phone.open })} aria-pressed={s.phone.open}>Screen</Button>
         <Button kind="quiet" onClick={() => setSheet('menu')}>Menu</Button>
       </Header>
       <ConnBanner />
-      {s.screen.open && <ScreenView />}
+      {s.phone.open && <ScreenView />}
       <main class="scroll" ref={scroller} onScroll={onScroll}>
         <div class="chat" aria-live="polite">
           {c.loading && <p class="secondary">Loading the session.</p>}

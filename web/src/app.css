@@ -282,10 +282,10 @@ textarea.input { resize: none; line-height: var(--lh-body); }
 .middle { display: block; white-space: nowrap; overflow: hidden; }
 
 /* Usage limits */
-.limits { display: flex; gap: var(--s4); flex-wrap: wrap; align-items: center; font-variant-numeric: tabular-nums; }
+.limits { display: flex; gap: var(--s3); flex-wrap: wrap; align-items: center; font-variant-numeric: tabular-nums; }
 .limit { display: inline-flex; align-items: center; gap: var(--s1); }
 .limit-label { color: var(--text-2); }
-.limit-bar { display: inline-block; width: 40px; height: 6px; background: var(--surface-2); overflow: hidden; }
+.limit-bar { display: inline-block; width: 24px; height: 6px; background: var(--surface-2); overflow: hidden; }
 .limit-bar > span { display: block; height: 100%; background: var(--text-2); }
 .limit-bar.lv-waiting > span { background: var(--wait); }
 .limit-bar.lv-failed > span { background: var(--err); }

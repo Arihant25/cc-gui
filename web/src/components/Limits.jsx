@@ -43,12 +43,21 @@ export function Limits () {
     const t = setInterval(() => tick(n => n + 1), 30000)
     return () => clearInterval(t)
   }, [])
-  const l = s.limits
-  if (!l || (!l.fiveHour && !l.sevenDay)) return null
+  const l = s.limits || {}
+  const sys = s.system || {}
+  const hasSys = sys.cpu != null || sys.ram != null
+  if (!l.fiveHour && !l.sevenDay && !hasSys) return null
   return (
     <div class="limits meta">
       <Meter label="5h" value={l.fiveHour} />
       <Meter label="7d" value={l.sevenDay} />
+      {hasSys && (
+        <span class="limit sys" aria-label={[sys.cpu != null && `CPU ${sys.cpu}% used`, sys.ram != null && `RAM ${sys.ram}% used`].filter(Boolean).join(', ')}>
+          {sys.cpu != null && <><span class="limit-label">CPU</span> {sys.cpu}%</>}
+          {sys.cpu != null && sys.ram != null && ' · '}
+          {sys.ram != null && <><span class="limit-label">RAM</span> {sys.ram}%</>}
+        </span>
+      )}
     </div>
   )
 }

@@ -63,7 +63,7 @@ function Mark ({ a, actions, w, h, still }) {
 
 export function ScreenView () {
   const s = useStore()
-  const sc = s.screen
+  const sc = s.phone
   const [natural, setNatural] = useState(null)
   const [marks, setMarks] = useState([]) // { a, key }
   const lastSeq = useRef(0)

@@ -34,8 +34,9 @@ export let state = {
   draft: '',
   attachments: [], // paths relative to the project, waiting to go with the next prompt
   limits: null,
+  system: null,
   adb: null,
-  screen: { open: false, full: false, url: '', fps: 0, slow: 0, lastFrameAt: 0 },
+  phone: { open: false, full: false, url: '', fps: 0, slow: 0, lastFrameAt: 0 },
   screenActions: [], // newest first, at most 10
   snippets: [],
   share: null // text shared from another app, waiting for a project
@@ -154,7 +155,7 @@ document.addEventListener('visibilitychange', () => {
   send({ type: 'visibility', visible })
   if (visible) {
     if (!ws) retry()
-    if (state.screen.open) send({ type: 'screen', on: true })
+    if (state.phone.open) send({ type: 'screen', on: true })
   }
   for (const fn of visibilityHooks) fn(document.visibilityState === 'visible')
 })
@@ -194,9 +195,9 @@ function onBinary (data) {
   frameTimes.push(now)
   while (frameTimes.length && now - frameTimes[0] > 5000) frameTimes.shift()
   const fps = frameTimes.length > 1 ? (frameTimes.length - 1) / ((now - frameTimes[0]) / 1000) : 0
-  const old = state.screen.url
+  const old = state.phone.url
   const url = URL.createObjectURL(new Blob([data], { type: 'image/png' }))
-  set(s => ({ screen: { ...s.screen, url, fps, slow: 0, lastFrameAt: now } }))
+  set(s => ({ phone: { ...s.phone, url, fps, slow: 0, lastFrameAt: now } }))
   if (old) setTimeout(() => URL.revokeObjectURL(old), 1000)
   for (const fn of binaryHandlers) fn(data)
 }
@@ -217,6 +218,10 @@ function onMessage (msg) {
     onWelcome(msg)
     return
   }
+  if (msg.type === 'system') {
+    set({ system: msg.system })
+    return
+  }
   if (msg.type === 'limits') {
     set({ limits: msg.limits })
     return
@@ -226,7 +231,7 @@ function onMessage (msg) {
     return
   }
   if (msg.type === 'screen_slow') {
-    set(s => ({ screen: { ...s.screen, slow: msg.ms } }))
+    set(s => ({ phone: { ...s.phone, slow: msg.ms } }))
     return
   }
   if (msg.type === 'frame_meta') return
@@ -252,9 +257,9 @@ let replaying = false
 let bootId = null
 
 async function onWelcome (msg) {
-  set({ fallback: !!msg.fallback, limits: msg.limits || null, adb: msg.adb || null })
+  set({ fallback: !!msg.fallback, limits: msg.limits || null, system: msg.system || null, adb: msg.adb || null })
   send({ type: 'visibility', visible: document.visibilityState === 'visible' })
-  if (state.screen.open) send({ type: 'screen', on: true })
+  if (state.phone.open) send({ type: 'screen', on: true })
   call('config_get').then(c => set({ snippets: c.snippets || [] }), () => {})
   const chat = state.chat
   const fresh = state.lastSeq === 0 || msg.gap
@@ -490,12 +495,12 @@ export function removeAttachment (p) {
 }
 
 export function setScreen (patch) {
-  const next = { ...state.screen, ...patch }
-  if (patch.open !== undefined && patch.open !== state.screen.open) {
+  const next = { ...state.phone, ...patch }
+  if (patch.open !== undefined && patch.open !== state.phone.open) {
     send({ type: 'screen', on: patch.open })
     if (!patch.open) next.full = false
   }
-  set({ screen: next })
+  set({ phone: next })
 }
 
 export function saveSnippets (snippets) {
