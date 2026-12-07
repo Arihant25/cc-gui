@@ -15,7 +15,6 @@
   <meta property="og:image" content="https://arihant25.github.io/cc-gui/icon-512.png">
   <link rel="icon" href="icon-192.png">
   <link rel="stylesheet" href="style.css">
-  <script src="demo.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -44,33 +43,31 @@
       </div>
 
       <figure class="hero-shot">
-        <div class="app" id="demo" role="img" aria-label="The cc-gui chat screen. A prompt asks Claude to make a greeting friendlier and add a test. Claude reads hello.py, edits it, writes test_hello.py and runs pytest, which exits with 0. A line under the reply shows tokens, cost and time, and the usage limits read 5h 28 percent and 7d 6 percent.">
+        <div class="app" role="img" aria-label="The cc-gui chat screen. A prompt asks Claude to make a greeting friendlier and add a test. Claude reads hello.py, edits it, writes test_hello.py and runs pytest, which exits with 0. A line under the reply shows tokens, cost and time, and the usage limits read 5h 28 percent and 7d 6 percent.">
           <div class="app-head">
             <span class="app-back" aria-hidden="true">‹</span>
-            <span class="app-title"><b>demo</b><small>~/projects/demo · <span data-total>$0.48</span> total</small></span>
+            <span class="app-title"><b>demo</b><small>~/projects/demo · $0.48 total</small></span>
             <span class="app-act">Screen</span>
             <span class="app-act">Menu</span>
           </div>
           <div class="app-body">
-            <p class="who" data-at="0">You</p>
-            <p class="you" data-at="0">Make the greeting friendlier and add a test.</p>
-            <p class="reply" data-at="1900">I'll update <code>greet</code> and add a test with pytest.</p>
-            <p class="tool" data-at="2600" data-prep="Preparing Read" data-done-at="3100"><span>Read hello.py</span><em class="ok">done</em></p>
-            <p class="tool" data-at="3700" data-prep="Preparing Edit" data-run="Editing hello.py" data-done-at="4500"><span>Edited hello.py</span><em class="ok">done</em></p>
-            <p class="tool" data-at="5100" data-prep="Preparing Write" data-run="Writing test_hello.py" data-done-at="5900"><span>Wrote test_hello.py</span><em class="ok">done</em></p>
-            <p class="tool" data-at="6500" data-prep="Preparing Bash" data-run="Running pytest -q" data-done-at="8100"><span>Ran pytest -q · exit 0</span><em class="ok">done</em></p>
-            <p class="reply" data-at="8500">The greeting now says <b>Hey</b>, and the new test passes.</p>
-            <p class="cost" data-at="9400">48k in · 512 out · $0.21 · 9.4s</p>
+            <p class="who">You</p>
+            <p class="you">Make the greeting friendlier and add a test.</p>
+            <p class="reply">I'll update <code>greet</code> and add a test with pytest.</p>
+            <p class="tool"><span>Read hello.py</span><em class="ok">done</em></p>
+            <p class="tool"><span>Edited hello.py</span><em class="ok">done</em></p>
+            <p class="tool"><span>Wrote test_hello.py</span><em class="ok">done</em></p>
+            <p class="tool"><span>Ran pytest -q · exit 0</span><em class="ok">done</em></p>
+            <p class="reply">The greeting now says <b>Hey</b>, and the new test passes.</p>
+            <p class="cost">48k in · 512 out · $0.21 · 9.4s</p>
           </div>
           <div class="app-composer">
-            <p class="limits"><span>5h <i class="bar"><i data-bar style="width:28%"></i></i> <span data-pct>28%</span> <span class="dim">(3h16m)</span></span><span>7d <i class="bar"><i style="width:6%"></i></i> 6% <span class="dim">(5d18h)</span></span></p>
-            <p class="status" data-status><span data-step></span> · <span data-clock>0:00</span></p>
+            <p class="limits"><span>5h <i class="bar"><i style="width:28%"></i></i> 28% <span class="dim">(3h16m)</span></span><span>7d <i class="bar"><i style="width:6%"></i></i> 6% <span class="dim">(5d18h)</span></span></p>
             <p class="comp-top"><span>Prompt</span><span>Mode: <b>Skip approvals</b></span></p>
-            <p class="comp-row"><span class="field"><span data-draft></span></span><span class="send" data-send>Send</span></p>
+            <p class="comp-row"><span class="field"></span><span class="send">Send</span></p>
           </div>
         </div>
         <figcaption>The chat screen. Every tool call is one line you can tap for its input and output.</figcaption>
-        <button type="button" class="btn btn-plain replay" data-replay hidden>Play the turn again</button>
       </figure>
     </section>
 
