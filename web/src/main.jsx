@@ -18,9 +18,12 @@ if ('serviceWorker' in navigator) {
 
 // Local notifications go through the service worker so they work while the app is in the background.
 notifier.show = async (title, body) => {
-  if (!('Notification' in window) || Notification.permission !== 'granted') return
+  if (!('Notification' in window) || Notification.permission !== 'granted') return false
   try {
     const reg = await navigator.serviceWorker.ready
-    reg.showNotification(title, { body, tag: 'cc-gui', icon: '/icon-192.png', badge: '/icon-192.png' })
-  } catch {}
+    await reg.showNotification(title, { body, tag: 'cc-gui', icon: '/icon-192.png', badge: '/icon-192.png' })
+    return true
+  } catch {
+    return false
+  }
 }

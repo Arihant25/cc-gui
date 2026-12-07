@@ -55,8 +55,15 @@ async function saveShell (html, headers) {
 
 self.addEventListener('notificationclick', e => {
   e.notification.close()
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
-    for (const c of list) if ('focus' in c) return c.focus()
-    return self.clients.openWindow('/')
-  }))
+  // Focus the open app. If it cannot be focused, for example because Android has put it away,
+  // open it again.
+  e.waitUntil((async () => {
+    const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    for (const c of list) {
+      try {
+        if ('focus' in c) return await c.focus()
+      } catch {}
+    }
+    return self.clients.openWindow(new URL('/', self.location.origin).href)
+  })())
 })

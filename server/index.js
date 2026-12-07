@@ -80,7 +80,33 @@ const system = createSystem({
 // is installed, and Android's own notification command over adb otherwise.
 let hasTermuxNotify = false
 execFile('sh', ['-c', 'command -v termux-notification'], (err, out) => { hasTermuxNotify = !err && !!String(out).trim() })
-function phoneNotify (title, body) {
+// Notifications when Claude finishes or needs approval. The app shows its own, which open the
+// app when tapped, and tells the server it did. Only when no app confirms within a few seconds,
+// for example because Chrome froze it in the background or it is closed, does the server post
+// one through Termux:API or adb instead. Those cannot open the app, but they still arrive.
+const NOTE_WAIT_MS = 4000
+const noteTimers = new Map() // note key -> timer
+
+function noteKey () {
+  return anyVisible() ? null : crypto.randomUUID()
+}
+
+function phoneNotify (key, title, body) {
+  if (!key) return
+  const wait = [...clients].some(ws => ws.readyState === 1) ? NOTE_WAIT_MS : 0
+  noteTimers.set(key, setTimeout(() => {
+    noteTimers.delete(key)
+    deviceNotify(title, body)
+  }, wait))
+}
+
+function noteShown (key) {
+  const t = noteTimers.get(key)
+  if (t) clearTimeout(t)
+  noteTimers.delete(key)
+}
+
+function deviceNotify (title, body) {
   if (anyVisible()) return
   const text = String(body || '').slice(0, 200)
   if (hasTermuxNotify) {
@@ -188,8 +214,10 @@ function askPermission (run, emit) {
     emit.flush()
     const requestId = crypto.randomUUID()
     return new Promise(resolve => {
+      const note = noteKey()
       const event = record({
         type: 'permission_request',
+        note,
         runId: run.id,
         chatId: run.chatId,
         requestId,
@@ -200,7 +228,7 @@ function askPermission (run, emit) {
       })
       pending.set(requestId, { resolve, event, run, input })
       setStep(run, 'Waiting for your approval')
-      phoneNotify('Claude is waiting for your approval', tool)
+      phoneNotify(note, 'Claude is waiting for your approval', tool)
       signal.addEventListener('abort', () => {
         if (pending.has(requestId)) settlePermission(requestId, 'deny', 'The turn was stopped.')
       }, { once: true })
@@ -264,8 +292,9 @@ function startRun (msg) {
     emit.flush()
     for (const [id, p] of pending) if (p.run === run) settlePermission(id, 'deny', 'The turn ended.')
     runs.delete(run.id)
-    record({ type: 'turn_end', runId: run.id, chatId: run.chatId, sessionId: run.sessionId })
-    phoneNotify('Claude finished', run.lastText || run.cwd)
+    const note = noteKey()
+    record({ type: 'turn_end', runId: run.id, chatId: run.chatId, sessionId: run.sessionId, note, noteText: note ? String(run.lastText || run.cwd).slice(0, 200) : undefined })
+    phoneNotify(note, 'Claude finished', run.lastText || run.cwd)
     if (restartPending && runs.size === 0) restartNow()
   })
   return { runId: run.id }
@@ -530,6 +559,9 @@ function onMessage (ws, raw, isBinary) {
     }
     case 'permission':
       settlePermission(String(msg.requestId), msg.decision === 'once' || msg.decision === 'session' ? msg.decision : 'deny', msg.note)
+      break
+    case 'notified':
+      noteShown(String(msg.key || ''))
       break
     case 'visibility':
       ws.visible = !!msg.visible

@@ -258,6 +258,7 @@ function onMessage (msg) {
   }
   trackActive(msg)
   applyEvent(msg)
+  if (msg.note) notifyFor(msg)
   for (const fn of eventHooks) fn(msg)
 }
 
@@ -413,7 +414,6 @@ function applyEvent (ev) {
     }
     case 'permission_request':
       if (!state.pending.some(p => p.requestId === ev.requestId)) set({ pending: [...state.pending, ev] })
-      notifyIfHidden('Claude is waiting for your approval', approvalText(ev))
       return
     case 'permission_resolved':
       set({ pending: state.pending.filter(p => p.requestId !== ev.requestId) })
@@ -443,7 +443,6 @@ function applyEvent (ev) {
       // Queued prompts go on their own, unless the turn was stopped or failed, for example on a
       // usage limit. Then they wait for Send next.
       if (!pause && (state.chat.queue || []).length) { sendNextQueued(); return }
-      notifyIfHidden('Claude finished', lastReply(items))
     }
   }
 }
@@ -460,10 +459,17 @@ function lastReply (items) {
   return 'The turn has ended.'
 }
 
+// The server marks turn ends and approval requests that need a notification with a key. The
+// app shows it, for any chat, and tells the server, which otherwise posts one itself.
 export const notifier = { show: null }
-function notifyIfHidden (title, body) {
-  if (document.visibilityState === 'visible' || replaying) return
-  if (notifier.show) notifier.show(title, body)
+const noted = new Set()
+async function notifyFor (ev) {
+  if (!ev.note || noted.has(ev.note) || replaying || document.visibilityState === 'visible') return
+  noted.add(ev.note)
+  const own = ev.chatId === state.chat.chatId
+  const title = ev.type === 'turn_end' ? 'Claude finished' : 'Claude is waiting for your approval'
+  const body = ev.type === 'turn_end' ? (own ? lastReply(state.chat.items) : ev.noteText || '') : approvalText(ev)
+  if (notifier.show && await notifier.show(title, body)) send({ type: 'notified', key: ev.note })
 }
 
 // ---- Actions
