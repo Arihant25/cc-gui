@@ -139,6 +139,28 @@ export function clip (s, n = MAX_RESULT) {
   return s.length > n ? s.slice(0, n) + `\n[${s.length - n} more characters]` : s
 }
 
+const MAX_PATCH_LINES = 400
+
+// Claude Code saves the hunks of each edit with its result. Turns them into a unified diff, so
+// reopened sessions show the same diffs as a live turn. A new file shows as all added lines.
+function savedPatch (r, input) {
+  if (!r || typeof r !== 'object') return null
+  const file = r.filePath || (input && input.file_path) || 'file'
+  let body = []
+  if (Array.isArray(r.structuredPatch) && r.structuredPatch.length) {
+    for (const h of r.structuredPatch) {
+      if (!h || !Array.isArray(h.lines)) continue
+      body.push(`@@ -${h.oldStart},${h.oldLines} +${h.newStart},${h.newLines} @@`, ...h.lines)
+    }
+  } else if (r.type === 'create' && typeof r.content === 'string') {
+    const lines = r.content.replace(/\n$/, '').split('\n')
+    body.push(`@@ -0,0 +1,${lines.length} @@`, ...lines.map(x => '+' + x))
+  }
+  if (!body.length) return null
+  if (body.length > MAX_PATCH_LINES) body = body.slice(0, MAX_PATCH_LINES)
+  return `--- ${file}\n+++ ${file}\n` + body.join('\n')
+}
+
 // Turns a session file into the same items the chat screen shows: prompts, replies and tool rows.
 export function sessionHistory (sessionId, maxItems = 400) {
   const file = findSessionFile(sessionId)
@@ -163,6 +185,8 @@ export function sessionHistory (sessionId, maxItems = 400) {
           const tool = tools.get(b.tool_use_id)
           if (tool) {
             tool.result = clip(resultText(b.content))
+            const patch = savedPatch(l.toolUseResult, tool.input)
+            if (patch) tool.patch = patch
             tool.isError = !!b.is_error
             tool.status = b.is_error ? 'failed' : 'done'
           }

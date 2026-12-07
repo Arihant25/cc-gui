@@ -23,15 +23,23 @@ function parse (patch) {
   return { file, lines: out }
 }
 
-export function Diff ({ patch }) {
+// max shows only the first lines, for the preview in the chat. onMore opens the whole diff.
+export function Diff ({ patch, max, onMore, label }) {
   const { file, lines } = parse(patch)
   if (!lines.length) return <p class="secondary">No changes to show.</p>
   const adds = lines.filter(l => l.t === 'add').length
   const dels = lines.filter(l => l.t === 'del').length
+  // In a preview, skip the first hunk heading and start at the first changed line, with one line of context.
+  let shown = lines
+  if (max) {
+    const first = Math.max(0, lines.findIndex(l => l.t === 'add' || l.t === 'del') - 1)
+    shown = lines.slice(first).filter((l, i) => !(i === 0 && l.t === 'hunk')).slice(0, max)
+  }
+  const more = max && shown.length < lines.length
   return (
-    <div class="diff" role="table" aria-label={`Changes to ${file}`}>
-      <div class="diff-file">{file} · {adds} added, {dels} removed</div>
-      {lines.map((l, i) => l.t === 'hunk'
+    <div class={'diff' + (max ? ' diff-peek' : '')} role="table" aria-label={`Changes to ${file}`}>
+      <div class="diff-file">{label || file} · <span class="diff-adds">+{adds}</span> <span class="diff-dels">-{dels}</span></div>
+      {shown.map((l, i) => l.t === 'hunk'
         ? <div key={i} class="diff-hunk">{l.text}</div>
         : (
           <div key={i} class={'diff-line' + (l.t === 'add' ? ' diff-add' : l.t === 'del' ? ' diff-del' : '')} role="row">
@@ -41,6 +49,7 @@ export function Diff ({ patch }) {
             <span class="t">{l.text || ' '}</span>
           </div>
           ))}
+      {more && onMore && <button type="button" class="diff-more" onClick={onMore}>Show the whole diff</button>}
     </div>
   )
 }

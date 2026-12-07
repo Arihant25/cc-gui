@@ -20,7 +20,12 @@ if [ ! -f "$ROOTFS/root/cc-gui/scripts/start.sh" ]; then
   exit 1
 fi
 STARTED=
-up || { STARTED=1; bash "$ROOTFS/root/cc-gui/scripts/start.sh"; }
+# start.sh prints the link with the token. Show it in a terminal, but keep it out of the log.
+if ! up; then
+  STARTED=1
+  if [ -t 1 ]; then bash "$ROOTFS/root/cc-gui/scripts/start.sh"
+  else bash "$ROOTFS/root/cc-gui/scripts/start.sh" 2>&1 | grep -v '#t='; fi
+fi
 # Reconnect adb for the live screen, in the background. After a reboot this needs Wireless debugging on.
 proot-distro login debian --shared-tmp -- bash -lc 'adb connect 127.0.0.1:5555' >/dev/null 2>&1 &
 for _ in $(seq 120); do up && break; sleep 1; done

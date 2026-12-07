@@ -89,11 +89,19 @@ function Item ({ item, cwd, reply, onOpen }) {
       return <Reply text={item.text} />
     case 'tool': {
       const word = statusWord(item)
-      return (
+      const row = (
         <button type="button" class="tool-row" onClick={onOpen} aria-label={`${toolLabel(item, cwd)}, ${word}. Show details`}>
           <span class="tool-label">{toolLabel(item, cwd)}</span>
           <span class={'tool-status st-' + word}>{word}</span>
         </button>
+      )
+      // File edits show their diff right in the chat. A long one shows its start and opens in full.
+      if (!item.patch || item.status === 'failed') return row
+      return (
+        <div class="tool-edit">
+          {row}
+          <Diff patch={item.patch} max={14} onMore={onOpen} label={relPath(item.input && item.input.file_path, cwd)} />
+        </div>
       )
     }
     case 'meta':
