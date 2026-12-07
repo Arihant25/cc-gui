@@ -22,7 +22,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DIST = path.join(ROOT, 'web', 'dist')
 const MAX_EVENTS = 2000
 // The log is also capped by size, because edit events can carry large diffs.
-const MAX_LOG_BYTES = 24 * 1024 * 1024
+const MAX_LOG_BYTES = 8 * 1024 * 1024
 // Changes on every start, so the app can tell that the server restarted and its seq numbers began again.
 const BOOT_ID = crypto.randomUUID()
 

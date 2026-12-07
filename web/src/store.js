@@ -639,12 +639,23 @@ export async function attachImage (file) {
     r.readAsDataURL(file)
   })
   const saved = await call('upload', { cwd: state.chat.cwd, name: file.name, type: file.type, data })
-  images.set(state.chat.cwd + '\0' + saved.path, Promise.resolve(URL.createObjectURL(file)))
+  remember(state.chat.cwd + '\0' + saved.path, Promise.resolve(URL.createObjectURL(file)))
   set({ attachments: [...state.attachments, saved.path] })
 }
 
-// Attached images, fetched once per project and path and kept as blob URLs.
+// Attached images and tool images, fetched once and kept as blob URLs. Only the most recent
+// ones are kept, so a long session does not hold every image in memory.
 const images = new Map()
+const MAX_IMAGES = 60
+function remember (key, p) {
+  images.set(key, p)
+  while (images.size > MAX_IMAGES) {
+    const [oldKey, oldUrl] = images.entries().next().value
+    images.delete(oldKey)
+    // An image already on screen stays drawn after its URL is revoked.
+    oldUrl.then(u => setTimeout(() => URL.revokeObjectURL(u), 30000), () => {})
+  }
+}
 export function imageUrl (cwd, rel) {
   const key = cwd + '\0' + rel
   if (!images.has(key)) {
@@ -653,7 +664,7 @@ export function imageUrl (cwd, rel) {
       return URL.createObjectURL(new Blob([bytes], { type: r.type }))
     })
     p.catch(() => images.delete(key))
-    images.set(key, p)
+    remember(key, p)
   }
   return images.get(key)
 }
@@ -667,7 +678,7 @@ export function toolImageUrl (sessionId, id) {
       return URL.createObjectURL(new Blob([bytes], { type: r.type }))
     })
     p.catch(() => images.delete(key))
-    images.set(key, p)
+    remember(key, p)
   }
   return images.get(key)
 }

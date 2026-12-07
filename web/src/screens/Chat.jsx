@@ -16,6 +16,8 @@ import { ConnBanner } from '../components/Banner.jsx'
 import { MODES, MODELS, modeLabel, toolLabel, statusWord, baseName, homeShort, clock, money, tokens, relPath, middle, localResetTimes } from '../util.js'
 import { langFromPath } from '../syntax.js'
 
+const SHOWN = 120
+
 export function Chat () {
   const s = useStore()
   const c = s.chat
@@ -23,6 +25,21 @@ export function Chat () {
   const [sheet, setSheet] = useState(null) // 'mode' | 'menu'
   const scroller = useRef(null)
   const stick = useRef(true)
+  // Long chats draw only their recent part. Every item drawn costs memory in Chrome.
+  const [shown, setShown] = useState(SHOWN)
+  useEffect(() => setShown(SHOWN), [c.chatId])
+  const from = Math.max(0, c.items.length - shown)
+  const keep = useRef(0)
+  const showEarlier = () => {
+    const el = scroller.current
+    keep.current = el ? el.scrollHeight - el.scrollTop : 0
+    setShown(n => n + SHOWN)
+  }
+  // Earlier messages go above, so keep the view where it was.
+  useLayoutEffect(() => {
+    const el = scroller.current
+    if (el && keep.current) { el.scrollTop = el.scrollHeight - keep.current; keep.current = 0 }
+  }, [shown])
 
   const onScroll = () => {
     const el = scroller.current
@@ -50,7 +67,8 @@ export function Chat () {
           {!c.loading && c.items.length === 0 && (
             <p class="empty">Send a prompt to start. Claude works in {homeShort(c.cwd)}.</p>
           )}
-          {c.items.map((item, i) => <Item key={i} item={item} cwd={c.cwd} sessionId={c.sessionId} reply={item.kind === 'meta' ? turnText(c.items, i) : ''} plain={item.kind === 'text' && afterCommand(c.items, i)} onOpen={() => setOpenTool(item)} />)}
+          {from > 0 && <Button kind="plain" icon="up" onClick={showEarlier}>Show earlier messages</Button>}
+          {c.items.slice(from).map((item, j) => { const i = from + j; return <Item key={i} item={item} cwd={c.cwd} sessionId={c.sessionId} reply={item.kind === 'meta' ? turnText(c.items, i) : ''} plain={item.kind === 'text' && afterCommand(c.items, i)} onOpen={() => setOpenTool(item)} /> })}
         </div>
         <p class="sr-only" role="status">{!c.running && c.items.length > 0 && c.items[c.items.length - 1].kind === 'meta' ? 'Claude finished.' : ''}</p>
       </main>

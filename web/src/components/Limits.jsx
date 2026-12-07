@@ -52,10 +52,11 @@ export function Limits () {
       <Meter label="5h" value={l.fiveHour} />
       <Meter label="7d" value={l.sevenDay} />
       {hasSys && (
-        <span class="limit sys" aria-label={[sys.cpu != null && `CPU ${sys.cpu}% used`, sys.ram != null && `RAM ${sys.ram}% used`].filter(Boolean).join(', ')}>
+        <span class="limit sys" aria-label={[sys.cpu != null && `CPU ${sys.cpu}% used`, sys.ram != null && `RAM ${sys.ram}% used`, sys.own != null && `cc-gui uses ${sys.own} MB`].filter(Boolean).join(', ')}>
           {sys.cpu != null && <><span class="limit-label">CPU</span> {sys.cpu}%</>}
           {sys.cpu != null && sys.ram != null && ' · '}
           {sys.ram != null && <><span class="limit-label">RAM</span> {sys.ram}%</>}
+          {sys.own != null && <> · <span class="limit-label">cc-gui</span> {sys.own} MB</>}
         </span>
       )}
     </div>

@@ -1,4 +1,4 @@
-// CPU and RAM use for the chat screen. Inside proot, /proc/stat is a frozen copy, so CPU
+// CPU and RAM use for the chat screen, and the memory cc-gui itself uses. Inside proot, /proc/stat is a frozen copy, so CPU
 // comes from the device through adb when it is connected. /proc/meminfo is real in proot.
 import fs from 'node:fs'
 
@@ -25,11 +25,46 @@ function readRam () {
   }
 }
 
+// Memory used by the server and everything it started, such as Claude Code, in MB. Android
+// keeps the phone's RAM nearly full on purpose, so this shows what cc-gui itself takes.
+function readOwn () {
+  try {
+    const kids = new Map()
+    const rss = new Map()
+    for (const d of fs.readdirSync('/proc')) {
+      if (!/^\d+$/.test(d)) continue
+      try {
+        const st = fs.readFileSync(`/proc/${d}/status`, 'utf8')
+        const ppid = /PPid:\s+(\d+)/.exec(st)
+        const vm = /VmRSS:\s+(\d+)/.exec(st)
+        if (vm) rss.set(d, Number(vm[1]))
+        if (ppid) {
+          if (!kids.has(ppid[1])) kids.set(ppid[1], [])
+          kids.get(ppid[1]).push(d)
+        }
+      } catch {}
+    }
+    let kb = 0
+    const todo = [String(process.pid)]
+    const seen = new Set()
+    while (todo.length) {
+      const p = todo.pop()
+      if (seen.has(p)) continue
+      seen.add(p)
+      kb += rss.get(p) || 0
+      todo.push(...(kids.get(p) || []))
+    }
+    return Math.round(kb / 1024)
+  } catch {
+    return null
+  }
+}
+
 // shell(cmd) runs a command on the device and resolves to its output or null.
 // active() says whether anyone is watching, so the phone is not polled for nothing.
 export function createSystem ({ shell, active, onChange }) {
   let last = null
-  let stats = { cpu: null, ram: null, at: 0 }
+  let stats = { cpu: null, ram: null, own: null, at: 0 }
 
   async function sample () {
     if (!active()) { last = null; return }
@@ -40,7 +75,7 @@ export function createSystem ({ shell, active, onChange }) {
       cpu = Math.max(0, Math.min(100, cpu))
     }
     last = now
-    stats = { cpu, ram: readRam(), at: Date.now() }
+    stats = { cpu, ram: readRam(), own: readOwn(), at: Date.now() }
     onChange(stats)
   }
 

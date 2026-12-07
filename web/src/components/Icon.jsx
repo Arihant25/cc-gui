@@ -35,6 +35,7 @@ const PATHS = {
   auto: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18',
   plus: 'M12 5v14M5 12h14',
   down: 'M6 9l6 6 6-6',
+  up: 'M6 15l6-6 6 6',
   snippet: 'M8 7l-5 5 5 5M16 7l5 5-5 5',
   x: 'M6 6l12 12M18 6L6 18'
 }
