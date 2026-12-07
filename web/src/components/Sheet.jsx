@@ -24,7 +24,7 @@ export function Sheet ({ title, onClose, children, footer, meta }) {
             <h2 tabindex="-1">{title}</h2>
             {meta && <span class="meta">{meta}</span>}
           </div>
-          {onClose && <Button kind="quiet" onClick={onClose}>Close</Button>}
+          {onClose && <Button kind="quiet" icon="close" iconOnly onClick={onClose}>Close</Button>}
         </div>
         <div class="sheet-body">{children}</div>
         {footer && <div class="sheet-foot">{footer}</div>}

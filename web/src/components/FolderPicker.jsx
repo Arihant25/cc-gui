@@ -73,12 +73,12 @@ export function FolderPicker ({ start, onPick, onClose }) {
       <div class="picker-confirm">
         <p>Delete <strong>{baseName(dir.path)}</strong> and everything in it? This can't be undone.</p>
         <div class="picker-actions">
-          <Button kind="quiet" onClick={() => setAction(null)}>Cancel</Button>
-          <Button kind="danger" disabled={busy} onClick={remove}>Delete folder</Button>
+          <Button kind="quiet" icon="x" onClick={() => setAction(null)}>Cancel</Button>
+          <Button kind="danger" icon="trash" disabled={busy} onClick={remove}>Delete folder</Button>
         </div>
       </div>
       )
-    : <Button kind="primary" disabled={!dir} onClick={() => onPick(dir.path)}>Open this folder</Button>
+    : <Button kind="primary" icon="folderOpen" disabled={!dir} onClick={() => onPick(dir.path)}>Open this folder</Button>
 
   return (
     <Sheet
@@ -90,15 +90,15 @@ export function FolderPicker ({ start, onPick, onClose }) {
       {error && <p class="msg-error" role="alert">{error}</p>}
       {dir && action !== 'delete' && (
         <div class="picker-actions">
-          <Button kind="quiet" small aria-expanded={action === 'new'} onClick={() => startAction('new')}>New folder</Button>
-          {dir.parent && <Button kind="quiet" small aria-expanded={action === 'rename'} onClick={() => startAction('rename')}>Rename</Button>}
-          {dir.parent && <Button kind="quiet" small onClick={() => setAction('delete')}>Delete</Button>}
+          <Button kind="quiet" small icon="folderPlus" aria-expanded={action === 'new'} onClick={() => startAction('new')}>New folder</Button>
+          {dir.parent && <Button kind="quiet" small icon="pencil" aria-expanded={action === 'rename'} onClick={() => startAction('rename')}>Rename</Button>}
+          {dir.parent && <Button kind="quiet" small icon="trash" onClick={() => setAction('delete')}>Delete</Button>}
         </div>
       )}
       {(action === 'new' || action === 'rename') && (
         <form class="picker-new" onSubmit={submitName}>
           <Field id="folder-name" label={action === 'rename' ? `New name for ${baseName(dir.path)}` : `New folder in ${baseName(dir.path) || '/'}`} inputRef={nameInput} value={name} onInput={e => setName(e.currentTarget.value)} autocapitalize="off" autocomplete="off" spellcheck={false} />
-          <Button kind="primary" small type="submit" disabled={!name.trim() || busy}>{action === 'rename' ? 'Rename' : 'Create'}</Button>
+          <Button kind="primary" small icon={action === 'rename' ? 'check' : 'plus'} type="submit" disabled={!name.trim() || busy}>{action === 'rename' ? 'Rename' : 'Create'}</Button>
         </form>
       )}
       <ul class="list">
@@ -110,7 +110,7 @@ export function FolderPicker ({ start, onPick, onClose }) {
         ))}
       </ul>
       {dir && dir.folders.length === 0 && <p class="empty">No folders in here.</p>}
-      <Button kind="quiet" onClick={() => { const h = !hidden; setHidden(h); if (dir) load(dir.path, h) }}>{hidden ? 'Hide hidden folders' : 'Show hidden folders'}</Button>
+      <Button kind="quiet" icon={hidden ? 'eyeOff' : 'eye'} onClick={() => { const h = !hidden; setHidden(h); if (dir) load(dir.path, h) }}>{hidden ? 'Hide hidden folders' : 'Show hidden folders'}</Button>
     </Sheet>
   )
 }

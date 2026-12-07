@@ -29,7 +29,7 @@ export function CodeBlock ({ code, lang, label }) {
     <div class="code">
       <div class="code-head">
         <span>{label || lang || 'text'}</span>
-        <Button kind="quiet" small onClick={async () => { if (await copyText(text)) { setCopied(true); setTimeout(() => setCopied(false), 1500) } }}>
+        <Button kind="quiet" small icon={copied ? 'check' : 'copy'} onClick={async () => { if (await copyText(text)) { setCopied(true); setTimeout(() => setCopied(false), 1500) } }}>
           {copied ? 'Copied' : 'Copy'}
         </Button>
       </div>

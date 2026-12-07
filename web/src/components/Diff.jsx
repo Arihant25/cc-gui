@@ -1,3 +1,5 @@
+import { Icon } from './Icon.jsx'
+
 // Unified diff with old and new line numbers. Added and removed lines carry + and - as well as colour.
 // A command's diff can cover several files. Each one after the first gets a heading row.
 function parse (patch) {
@@ -62,7 +64,7 @@ export function Diff ({ patch, max, onMore, label }) {
             <span class="t">{l.text || ' '}</span>
           </div>
           ))}
-      {more && onMore && <button type="button" class="diff-more" onClick={onMore}>Show the whole diff</button>}
+      {more && onMore && <button type="button" class="diff-more" onClick={onMore}><Icon name="down" size={16} />Show the whole diff</button>}
     </div>
   )
 }

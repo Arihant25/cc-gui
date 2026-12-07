@@ -66,18 +66,18 @@ export function Projects () {
   return (
     <div class="screen">
       <Header title="cc-gui" sub="Pick a project">
-        <Button kind="quiet" onClick={() => go('sessions')}>Sessions</Button>
-        <Button kind="quiet" onClick={() => go('settings')}>Settings</Button>
+        <Button kind="quiet" icon="list" iconOnly onClick={() => go('sessions')}>Sessions</Button>
+        <Button kind="quiet" icon="gear" iconOnly onClick={() => go('settings')}>Settings</Button>
       </Header>
       <ConnBanner />
       <div class="scroll">
         <form class="pad stack" onSubmit={openTyped}>
           <div class="field-row">
             <Field id="folder" label="Open another folder" value={path} onInput={e => setPath(e.currentTarget.value)} autocomplete="off" autocapitalize="off" spellcheck={false} />
-            <Button kind="plain" type="submit" disabled={!path.trim()}>Open folder</Button>
+            <Button kind="plain" icon="folderOpen" type="submit" disabled={!path.trim()}>Open folder</Button>
           </div>
           {pathError && <p class="msg-error" role="alert">{pathError}</p>}
-          <Button kind="plain" onClick={() => setPicking(true)}>Browse folders</Button>
+          <Button kind="plain" icon="folder" onClick={() => setPicking(true)}>Browse folders</Button>
         </form>
         {s.active.length > 0 && <Running runs={s.active} />}
         {picking && <FolderPicker start={path.trim() || '~'} onPick={p => { setPicking(false); openProject(p) }} onClose={() => setPicking(false)} />}

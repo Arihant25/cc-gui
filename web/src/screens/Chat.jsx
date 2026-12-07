@@ -11,6 +11,7 @@ import { CodeBlock, copyText } from '../components/CodeBlock.jsx'
 import { Toast, toast } from '../components/Toast.jsx'
 import { Markdown } from '../components/Markdown.jsx'
 import { Diff } from '../components/Diff.jsx'
+import { Icon } from '../components/Icon.jsx'
 import { ConnBanner } from '../components/Banner.jsx'
 import { MODES, MODELS, modeLabel, toolLabel, statusWord, baseName, homeShort, clock, money, tokens, relPath, middle, localResetTimes } from '../util.js'
 import { langFromPath } from '../syntax.js'
@@ -38,8 +39,8 @@ export function Chat () {
   return (
     <div class="screen">
       <Header title={middle(baseName(c.cwd), 40)} sub={sub} onBack={() => go('projects')} backLabel="Projects">
-        <Button kind="quiet" onClick={() => setScreen({ open: !s.phone.open })} aria-pressed={s.phone.open}>Screen</Button>
-        <Button kind="quiet" onClick={() => setSheet('menu')}>Menu</Button>
+        <Button kind="quiet" icon="phone" iconOnly onClick={() => setScreen({ open: !s.phone.open })} aria-pressed={s.phone.open} aria-label="Phone screen" />
+        <Button kind="quiet" icon="menu" iconOnly onClick={() => setSheet('menu')}>Menu</Button>
       </Header>
       <ConnBanner />
       {s.phone.open && <ScreenView />}
@@ -109,7 +110,7 @@ function Item ({ item, cwd, reply, onOpen }) {
       return (
         <div class={'turn-meta' + (item.isError ? ' st-failed' : '')}>
           <span>{item.isError ? 'Turn failed · ' : ''}{item.text}</span>
-          {reply && <button type="button" class="copy-turn" onClick={() => copyReply(reply)} aria-label="Copy Claude's reply">Copy</button>}
+          {reply && <button type="button" class="copy-turn" onClick={() => copyReply(reply)} aria-label="Copy Claude's reply"><Icon name="copy" size={16} />Copy</button>}
         </div>
       )
     case 'note':
@@ -131,7 +132,7 @@ function ImageStrip ({ cwd, paths, onRemove }) {
             <button type="button" class="img-thumb" onClick={() => setBig(p)} aria-label={`Show ${p.split('/').pop()}`}>
               <Img cwd={cwd} path={p} />
             </button>
-            {onRemove && <button type="button" class="img-remove" onClick={() => onRemove(p)} aria-label={`Remove ${p.split('/').pop()}`}>×</button>}
+            {onRemove && <button type="button" class="img-remove" onClick={() => onRemove(p)} aria-label={`Remove ${p.split('/').pop()}`}><Icon name="x" size={14} /></button>}
           </li>
         ))}
       </ul>
@@ -291,7 +292,7 @@ function Composer ({ chat, mode, onMode, attachments, snippets, draftVersion }) 
       )}
       {snippets.length > 0 && (
         <div class="chips" role="list" aria-label="Snippets">
-          {snippets.map((sn, i) => <button key={i} type="button" role="listitem" class="chip" onClick={() => useSnippet(sn)}>{sn.name}</button>)}
+          {snippets.map((sn, i) => <button key={i} type="button" role="listitem" class="chip" onClick={() => useSnippet(sn)}><Icon name="snippet" size={16} />{sn.name}</button>)}
         </div>
       )}
       {(chat.queue || []).length > 0 && <Queue chat={chat} />}
@@ -311,15 +312,15 @@ function Composer ({ chat, mode, onMode, attachments, snippets, draftVersion }) 
           onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit() } }}
         />
         <div class="dock-bar">
-          <Button kind="quiet" small onClick={() => fileInput.current.click()} aria-label="Attach image">Image</Button>
-          {Speech && <Button kind="quiet" small onClick={dictate} aria-pressed={listening}>{listening ? 'Stop' : 'Dictate'}</Button>}
+          <Button kind="quiet" small icon="image" iconOnly onClick={() => fileInput.current.click()} aria-label="Attach image" />
+          {Speech && <Button kind="quiet" small icon={listening ? 'stop' : 'mic'} iconOnly onClick={dictate} aria-pressed={listening} aria-label={listening ? 'Stop dictating' : 'Dictate'} />}
           {listening ? <Wave /> : <span class="spacer" />}
           <button type="button" class="mode-label" onClick={onMode} aria-label={`Mode is ${modeLabel(mode)}. Change mode or model`}>
             <strong>{modeLabel(mode)}</strong>
           </button>
-          {chat.running && <Button kind={text.trim() ? 'quiet' : 'primary'} small onClick={interrupt} disabled={chat.stopping}>{chat.stopping ? 'Stopping' : 'Stop'}</Button>}
+          {chat.running && <Button kind={text.trim() ? 'quiet' : 'primary'} small icon="stop" onClick={interrupt} disabled={chat.stopping}>{chat.stopping ? 'Stopping' : 'Stop'}</Button>}
           {(!chat.running || text.trim()) && (
-            <Button kind="primary" small onClick={submit} disabled={!text.trim()}>{chat.running || (chat.queue || []).length ? 'Queue' : 'Send'}</Button>
+            <Button kind="primary" small icon={chat.running || (chat.queue || []).length ? 'queue' : 'send'} onClick={submit} disabled={!text.trim()}>{chat.running || (chat.queue || []).length ? 'Queue' : 'Send'}</Button>
           )}
         </div>
         <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={onFiles} />
@@ -335,7 +336,7 @@ function Queue ({ chat }) {
     <section class="queue" aria-label="Queued prompts">
       <div class="queue-head">
         <span class="meta">{paused ? 'Queue paused after the last turn stopped or failed' : `Queued · sends when Claude finishes`}</span>
-        {paused && <Button kind="primary" small onClick={sendNextQueued}>Send next</Button>}
+        {paused && <Button kind="primary" small icon="play" onClick={sendNextQueued}>Send next</Button>}
       </div>
       <ol class="queue-list">
         {chat.queue.map((q, i) => (
@@ -418,9 +419,9 @@ function PermissionSheet ({ req, count, cwd }) {
       meta={count > 1 ? `1 of ${count} waiting` : 'Claude is waiting for your answer'}
       footer={
         <>
-          <Button kind="primary" block onClick={() => answerPermission(req.requestId, 'once')}>{isPlan ? 'Approve plan' : 'Allow once'}</Button>
-          {!isPlan && <Button kind="plain" block onClick={() => answerPermission(req.requestId, 'session')}>{req.kind === 'command' ? 'Allow this exact command for this session' : req.kind === 'edit' ? 'Allow all edits for this session' : 'Allow this tool for this session'}</Button>}
-          <Button kind="danger" block onClick={() => answerPermission(req.requestId, 'deny', note)}>{isPlan ? 'Keep planning' : 'Deny'}</Button>
+          <Button kind="primary" block icon="check" onClick={() => answerPermission(req.requestId, 'once')}>{isPlan ? 'Approve plan' : 'Allow once'}</Button>
+          {!isPlan && <Button kind="plain" block icon="shield" onClick={() => answerPermission(req.requestId, 'session')}>{req.kind === 'command' ? 'Allow this exact command for this session' : req.kind === 'edit' ? 'Allow all edits for this session' : 'Allow this tool for this session'}</Button>}
+          <Button kind="danger" block icon={isPlan ? 'pencil' : 'x'} onClick={() => answerPermission(req.requestId, 'deny', note)}>{isPlan ? 'Keep planning' : 'Deny'}</Button>
         </>
       }
     >
@@ -461,7 +462,7 @@ function ModeSheet ({ mode, model, onClose }) {
       </ul>
       <div class="field-row">
         <Field id="model-id" label="Other model id" value={custom} onInput={e => setCustom(e.currentTarget.value)} autocapitalize="off" spellcheck={false} />
-        <Button kind="plain" disabled={!custom.trim()} onClick={() => setModel(custom.trim())}>Use model</Button>
+        <Button kind="plain" icon="chip" disabled={!custom.trim()} onClick={() => setModel(custom.trim())}>Use model</Button>
       </div>
     </Sheet>
   )

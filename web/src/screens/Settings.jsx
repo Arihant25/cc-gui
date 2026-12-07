@@ -5,6 +5,7 @@ import { Sheet } from '../components/Sheet.jsx'
 import { Header } from '../components/Header.jsx'
 import { Field } from '../components/Field.jsx'
 import { Button } from '../components/Button.jsx'
+import { Icon } from '../components/Icon.jsx'
 import { ConnBanner } from '../components/Banner.jsx'
 import { getTheme, setTheme } from '../theme.js'
 
@@ -45,7 +46,7 @@ export function Settings () {
           <form class="pad stack" onSubmit={save}>
             <Field id="roots" label="Project folders, one per line" multiline rows={3} value={roots} onInput={e => setRoots(e.currentTarget.value)} autocapitalize="off" spellcheck={false} />
             <Field id="model" label="Default model (empty uses Claude Code's default)" value={model} onInput={e => setModel(e.currentTarget.value)} autocapitalize="off" spellcheck={false} />
-            <Button kind="primary" type="submit">Save settings</Button>
+            <Button kind="primary" icon="save" type="submit">Save settings</Button>
             {msg && <p class="secondary" role="status">{msg}</p>}
             <p class="meta">
               Server port {cfg.port}. {cfg.fallback ? 'Turns run through claude -p because the Agent SDK did not load, so approvals in the app are off.' : 'Turns run through the Agent SDK.'}
@@ -75,13 +76,14 @@ function Restart () {
     <section class="pad stack" aria-labelledby="server-h">
       <h2 id="server-h" class="section-label">Server</h2>
       <p class="meta">Restart the server after updating cc-gui. If Claude is working, it waits until the turn ends.</p>
-      <Button kind="plain" onClick={restart}>Restart server</Button>
+      <Button kind="plain" icon="power" onClick={restart}>Restart server</Button>
       {msg && <p class="secondary" role="status">{msg}</p>}
     </section>
   )
 }
 
 const THEMES = [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]
+const THEME_ICON = { system: 'auto', light: 'sun', dark: 'moon' }
 
 function Appearance () {
   const [theme, set] = useState(getTheme())
@@ -90,7 +92,7 @@ function Appearance () {
       <h2 id="theme-h">Theme</h2>
       <div class="segmented" role="radiogroup" aria-labelledby="theme-h">
         {THEMES.map(([v, label]) => (
-          <button key={v} type="button" role="radio" aria-checked={theme === v} class={'seg' + (theme === v ? ' on' : '')} onClick={() => { setTheme(v); set(v) }}>{label}</button>
+          <button key={v} type="button" role="radio" aria-checked={theme === v} class={'seg' + (theme === v ? ' on' : '')} onClick={() => { setTheme(v); set(v) }}><Icon name={THEME_ICON[v]} size={16} />{label}</button>
         ))}
       </div>
       <p class="meta">System follows your phone's light or dark setting.</p>
@@ -127,8 +129,8 @@ function Snippets () {
       {edit && (
         <Sheet title={edit.index == null ? 'Add snippet' : 'Edit snippet'} onClose={() => setEdit(null)} footer={
           <>
-            <Button kind="primary" block onClick={save}>Save snippet</Button>
-            {edit.index != null && <Button kind="danger" block onClick={remove}>Delete snippet</Button>}
+            <Button kind="primary" block icon="save" onClick={save}>Save snippet</Button>
+            {edit.index != null && <Button kind="danger" block icon="trash" onClick={remove}>Delete snippet</Button>}
           </>
         }>
           <Field id="snip-name" label="Name on the chip" value={edit.name} onInput={e => setEdit({ ...edit, name: e.currentTarget.value })} />

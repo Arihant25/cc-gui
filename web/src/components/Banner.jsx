@@ -15,7 +15,7 @@ export function ConnBanner () {
   return (
     <div class="banner" role="alert">
       <p>Can't reach the server. Run scripts/start.sh in Termux, then tap Retry.</p>
-      <Button kind="plain" small onClick={retry}>Retry</Button>
+      <Button kind="plain" small icon="retry" onClick={retry}>Retry</Button>
     </div>
   )
 }

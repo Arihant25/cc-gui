@@ -485,3 +485,13 @@ textarea.input { resize: none; line-height: var(--lh-body); }
 .running-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--ok); vertical-align: 1px; animation: pulse 1.6s ease-in-out infinite; }
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) { .running-dot { animation: none; } }
+
+/* Icons in buttons. They take the text colour and sit before the label. */
+.icon { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.btn-icon { gap: var(--s2); }
+.btn-icon:not(.btn-icon-only) { padding-left: var(--s4); }
+.btn-small.btn-icon:not(.btn-icon-only) { padding-left: var(--s2); }
+.btn-icon-only { padding: 0; width: var(--tap); }
+.copy-turn, .chip, .seg, .diff-more { display: inline-flex; align-items: center; gap: 6px; }
+.seg { justify-content: center; }
+.diff-more { display: flex; }

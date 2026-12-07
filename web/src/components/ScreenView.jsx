@@ -103,14 +103,14 @@ export function ScreenView () {
     <section class={'screen-pane' + (sc.full ? ' full' : '')} aria-label="Phone screen">
       <div class="screen-bar">
         <h2 class="meta">Phone screen{s.adb && s.adb.serial ? ' · ' + s.adb.serial : ''}</h2>
-        <Button kind="quiet" small onClick={() => setScreen({ full: !sc.full })}>{sc.full ? 'Exit full screen' : 'Full screen'}</Button>
-        <Button kind="quiet" small onClick={() => setScreen({ open: false })}>Close screen</Button>
+        <Button kind="quiet" small icon={sc.full ? 'shrink' : 'expand'} onClick={() => setScreen({ full: !sc.full })}>{sc.full ? 'Exit full screen' : 'Full screen'}</Button>
+        <Button kind="quiet" small icon="close" onClick={() => setScreen({ open: false })}>Close screen</Button>
       </div>
       {!connected
         ? (
           <div class="screen-empty">
             <p>adb is not connected. Open Wireless debugging, then run adb connect 127.0.0.1:&lt;port&gt; in Termux.</p>
-            <Button kind="plain" disabled={retrying} onClick={async () => { setRetrying(true); try { await call('adb_retry') } catch {} setRetrying(false) }}>{retrying ? 'Checking' : 'Retry'}</Button>
+            <Button kind="plain" icon="retry" disabled={retrying} onClick={async () => { setRetrying(true); try { await call('adb_retry') } catch {} setRetrying(false) }}>{retrying ? 'Checking' : 'Retry'}</Button>
           </div>
           )
         : (
