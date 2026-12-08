@@ -151,11 +151,11 @@ function makeNormaliser (emit, cwd) {
 // Starts a turn. `ask` is called for each tool that needs approval and resolves to a PermissionResult.
 // Returns { interrupt, setMode, inject, done } where done resolves when the turn ends. inject adds a
 // prompt to the running turn and returns false when the turn can no longer take one.
-export function startTurn ({ text, cwd, sessionId, attachments, mode, model }, emit, ask) {
+export function startTurn ({ text, cwd, sessionId, attachments, mode, model, beforeTool }, emit, ask) {
   const prompt = text + attachmentNote(attachments)
   const handle = makeNormaliser(emit, cwd)
   mode = safeMode(mode)
-  if (sdk) return startSdkTurn({ prompt, cwd, sessionId, mode, model }, handle, emit, ask)
+  if (sdk) return startSdkTurn({ prompt, cwd, sessionId, mode, model, beforeTool }, handle, emit, ask)
   return startCliTurn({ prompt, cwd, sessionId, mode, model }, handle, emit)
 }
 
@@ -185,7 +185,7 @@ function promptStream () {
   }
 }
 
-function startSdkTurn ({ prompt, cwd, sessionId, mode, model }, handle, emit, ask) {
+function startSdkTurn ({ prompt, cwd, sessionId, mode, model, beforeTool }, handle, emit, ask) {
   const abort = new AbortController()
   const input = promptStream()
   // Prompts sent to Claude Code that no result has answered yet. The input stays open until
@@ -204,10 +204,17 @@ function startSdkTurn ({ prompt, cwd, sessionId, mode, model }, handle, emit, as
     canUseTool: (toolName, input, opts) => ask(toolName, input, opts),
     // Shell commands can change files too. Record the repos before each one and diff them after.
     hooks: {
-      PreToolUse: [{ matcher: 'Bash', hooks: [commandStarts] }],
+      PreToolUse: [{ matcher: 'Bash', hooks: [commandStarts] }, { hooks: [toolStarts] }],
       PostToolUse: [{ matcher: 'Bash', hooks: [commandEnds] }],
       PostToolUseFailure: [{ matcher: 'Bash', hooks: [commandEnds] }]
     }
+  }
+  // Lets the server act before a tool runs, for example to show that Claude is about to use the phone.
+  async function toolStarts (input) {
+    if (beforeTool && input && input.tool_name) {
+      try { await beforeTool(input.tool_name, input.tool_input) } catch {}
+    }
+    return {}
   }
   async function commandStarts (input) {
     if (input && input.tool_use_id) await beforeCommand(input.tool_use_id, input.tool_input && input.tool_input.command, input.cwd || cwd)

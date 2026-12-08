@@ -20,23 +20,26 @@ export function createControl ({ shell }) {
   let busy = Promise.resolve()
   const queue = fn => { busy = busy.then(fn, fn).catch(() => {}); return busy }
 
+  // One adb call, so the indicator is up as fast as possible.
   async function start (project) {
     if (active) return
     active = true
-    let before = null
-    try { before = fs.readFileSync(SAVED, 'utf8').trim() } catch {}
-    if (before == null) {
-      const now = await shell('settings get system show_touches')
-      before = now == null ? null : (String(now).trim() === '1' ? '1' : '0')
-      if (before != null) {
-        fs.mkdirSync(path.dirname(SAVED), { recursive: true })
-        fs.writeFileSync(SAVED, before)
-      }
-    }
-    await shell('settings put system show_touches 1')
+    let saved = null
+    try { saved = fs.readFileSync(SAVED, 'utf8').trim() } catch {}
     const text = `Taps, swipes and typing on the screen come from Claude Code${project ? ' in ' + project : ''}. Each touch shows as a dot.`
     const q = v => "'" + String(v).replace(/'/g, "'\\''") + "'"
-    await shell(`cmd notification post -S bigtext -t ${q('Claude is using your phone')} ${TAG} ${q(text)}`)
+    const out = await shell([
+      'settings get system show_touches',
+      'settings put system show_touches 1',
+      `cmd notification post -S bigtext -t ${q('Claude is using your phone')} ${TAG} ${q(text)} >/dev/null`
+    ].join('; '))
+    if (saved == null && out != null) {
+      fs.mkdirSync(path.dirname(SAVED), { recursive: true })
+      fs.writeFileSync(SAVED, String(out).trim().split('\n')[0].trim() === '1' ? '1' : '0')
+    }
+    // Android shows the notification about 0.4 seconds after the post. Wait for it, so it is
+    // up before Claude's first action runs.
+    await new Promise(resolve => setTimeout(resolve, 500))
   }
 
   async function stop () {
@@ -55,10 +58,12 @@ export function createControl ({ shell }) {
 
   return {
     // Called for each tap, swipe, key or text Claude sends to the phone.
+    // Resolves once the indicator is up, or after 4 seconds at most.
     action (project) {
       clearTimeout(timer)
       timer = setTimeout(() => queue(stop), IDLE_MS)
-      queue(() => start(project))
+      const up = queue(() => start(project))
+      return Promise.race([up, new Promise(resolve => setTimeout(resolve, 4000))])
     },
     // Called when a turn ends.
     end () {

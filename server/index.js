@@ -295,7 +295,11 @@ function startRun (msg) {
     sessionId: run.sessionId,
     attachments: msg.attachments,
     mode: run.mode,
-    model: msg.model || config.model || ''
+    model: msg.model || config.model || '',
+    // Shows on the phone that Claude is about to control it, before the command runs.
+    beforeTool: (tool, input) => {
+      if (screenActions(tool, input, adb.status().size).length) return control.action(path.basename(run.cwd))
+    }
   }, emit, askPermission(run, emit))
   run.handle.done.finally(() => {
     emit.flush()
