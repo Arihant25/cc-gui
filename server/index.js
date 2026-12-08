@@ -15,6 +15,7 @@ import { listDir, readFile, saveUpload, readImage } from './files.js'
 import { createAdb, screenActions } from './adb.js'
 import { createLimits } from './limits.js'
 import { createSystem } from './system.js'
+import { createControl } from './control.js'
 import { execFile } from 'node:child_process'
 import os from 'node:os'
 
@@ -54,9 +55,14 @@ function broadcast (msg) {
 const limits = createLimits(l => broadcast({ type: 'limits', limits: l }))
 limits.startPolling(() => anyVisible())
 
+// adb is only used once a command runs, after it is set below.
+const control = createControl({ shell: cmd => adb.shell(cmd) })
 const adb = createAdb({
   getSerial: () => config.adbSerial,
-  onStatus: st => broadcast({ type: 'adb_status', status: st }),
+  onStatus: st => {
+    broadcast({ type: 'adb_status', status: st })
+    if (st.connected) control.recover()
+  },
   onFrame: (png, viewers, took) => {
     for (const ws of viewers) {
       if (ws.readyState !== 1) continue
@@ -184,9 +190,11 @@ function runEmitter (run) {
     } else if (ev.type === 'tool_use') {
       run.lastText = ''
       setStep(run, 'Running ' + ev.name)
-      for (const a of screenActions(ev.name, ev.input, adb.status().size)) {
+      const acts = screenActions(ev.name, ev.input, adb.status().size)
+      for (const a of acts) {
         record({ type: 'screen_action', runId: run.id, chatId: run.chatId, ...a })
       }
+      if (acts.length) control.action(path.basename(run.cwd))
     } else if (ev.type === 'tool_result') {
       setStep(run, 'Waiting for the model')
     } else if (ev.type === 'result') {
@@ -297,6 +305,7 @@ function startRun (msg) {
     record({ type: 'turn_end', runId: run.id, chatId: run.chatId, sessionId: run.sessionId, note, noteText: note ? String(run.lastText || run.cwd).slice(0, 200) : undefined })
     phoneNotify(note, 'Claude finished', run.lastText || run.cwd)
     limits.poll()
+    if (runs.size === 0) control.end()
     if (restartPending && runs.size === 0) restartNow()
   })
   return { runId: run.id }
